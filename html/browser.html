@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Browse Dorms & Apartments — DormFinder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/premium.css"/>
+  <link rel="stylesheet" href="css/browser.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="css/browser-map.css"/>
+</head>
+<body>
+
+  <!-- TOP NAVBAR -->
+  <canvas id="df-particles" aria-hidden="true"></canvas>
+  <header class="navbar">
+    <a href="index.html" class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2L3 9v13h6v-7h6v7h6V9z"/></svg>
+      </div>
+      Dorm<span class="gold">Finder</span>
+    </a>
+    <div class="nav-auth-links" id="navAuthLinks">
+      <a href="signin.html" class="btn-nav-login">Sign In</a>
+      <a href="signup.html" class="btn-nav-signup">Sign Up</a>
+    </div>
+  </header>
+
+  <!-- BROWSE VIEW CONTAINER -->
+  <div id="browseViewContainer">
+    <!-- HERO SEARCH BANNER -->
+    <div class="hero-banner">
+      <h1 class="hero-title">Find your <span class="grad">perfect dorm</span></h1>
+      <p class="hero-subtitle">Search and book the best dormitories near your campus in Minglanilla.</p>
+
+      <div class="search-bar-pill">
+        <div class="sb-input-group">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Search by name or location (e.g. Poblacion)..." oninput="applyFilters()"/>
+        </div>
+
+        <div class="sb-divider"></div>
+
+        <div class="sb-select-group">
+          <select id="typeSelect" onchange="applyFilters()">
+            <option value="">Any type</option>
+            <option value="dormitory">Dormitory</option>
+            <option value="boarding house">Boarding House</option>
+            <option value="apartment">Apartment</option>
+          </select>
+        </div>
+
+        <div class="sb-divider"></div>
+
+        <div class="sb-select-group">
+          <select id="priceSelect" onchange="applyFilters()">
+            <option value="">Any price</option>
+            <option value="3000">Under ₱3,000</option>
+            <option value="4000">₱3,000 - ₱4,000</option>
+            <option value="4000+">Above ₱4,000</option>
+          </select>
+        </div>
+
+        <button class="sb-btn-search" onclick="applyFilters()">Search</button>
+      </div>
+
+      <div class="search-tags-row">
+        <a class="tag-pill active" id="allMinglanillaAreas" onclick="setTagFilter('Minglanilla', this)"><i class="fa-solid fa-location-dot"></i> Minglanilla</a>
+        <select class="tag-area-select" id="quickAreaSelect" aria-label="Choose a barangay in Minglanilla" onchange="setQuickAreaFilter(this)">
+          <option value="">Choose an area</option>
+          <option>Cadulawan</option><option>Calajo-an</option><option>Camp 7</option><option>Camp 8</option><option>Cuanos</option>
+          <option>Guindaruhan</option><option>Linao</option><option>Manduang</option><option>Pakigne</option>
+          <option>Poblacion Ward I</option><option>Poblacion Ward II</option><option>Poblacion Ward III</option><option>Poblacion Ward IV</option>
+          <option>Tubod</option><option>Tulay</option><option>Tunghaan</option><option>Tungkil</option><option>Tungkop</option><option>Vito</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- MAIN GRID CONTAINER (SIDEBAR + LISTINGS) -->
+    <div class="main-container">
+      <!-- SIDEBAR FILTERS -->
+      <aside class="filters-sidebar">
+        <div class="filters-header-row">
+          <h3><i class="fa-solid fa-filter"></i> Filters</h3>
+          <button class="reset-filters-btn" onclick="resetAllFilters()">Reset all</button>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-group-title">Price Range (₱/Month)</div>
+          <div class="price-inputs-row">
+            <input type="number" id="minPriceInput" class="price-input-box" placeholder="Min" min="0" oninput="this.value=Math.max(0,parseInt(this.value)||0)||''; applyFilters()"/>
+            <span style="color: #64748b;">—</span>
+            <input type="number" id="maxPriceInput" class="price-input-box" placeholder="Max" min="0" oninput="this.value=Math.max(0,parseInt(this.value)||0)||''; applyFilters()"/>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-group-title">Property Type</div>
+          <label class="checkbox-label"><input type="checkbox" value="dormitory" class="type-chk" onchange="applyFilters()"> Dormitory</label>
+          <label class="checkbox-label"><input type="checkbox" value="boarding house" class="type-chk" onchange="applyFilters()"> Boarding House</label>
+          <label class="checkbox-label"><input type="checkbox" value="apartment" class="type-chk" onchange="applyFilters()"> Apartment</label>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-group-title">Amenities</div>
+          <label class="checkbox-label"><input type="checkbox" value="WiFi" class="amenity-chk" onchange="applyFilters()"> WiFi</label>
+          <label class="checkbox-label"><input type="checkbox" value="Water" class="amenity-chk" onchange="applyFilters()"> Water</label>
+          <label class="checkbox-label"><input type="checkbox" value="Electricity" class="amenity-chk" onchange="applyFilters()"> Electricity</label>
+          <label class="checkbox-label"><input type="checkbox" value="AC" class="amenity-chk" onchange="applyFilters()"> Air Conditioning</label>
+          <label class="checkbox-label"><input type="checkbox" value="CCTV" class="amenity-chk" onchange="applyFilters()"> CCTV Security</label>
+          <label class="checkbox-label"><input type="checkbox" value="Laundry" class="amenity-chk" onchange="applyFilters()"> Laundry</label>
+          <label class="checkbox-label"><input type="checkbox" value="Kitchen" class="amenity-chk" onchange="applyFilters()"> Kitchen Access</label>
+          <label class="checkbox-label"><input type="checkbox" value="Parking" class="amenity-chk" onchange="applyFilters()"> Parking</label>
+          <label class="checkbox-label"><input type="checkbox" value="Study Area" class="amenity-chk" onchange="applyFilters()"> Study Area</label>
+        </div>
+      </aside>
+
+      <!-- RESULTS CONTENT AREA -->
+      <main>
+        <div class="results-topbar">
+          <div class="results-count-text" id="resultsCountText">Showing 0 results</div>
+          <select class="sort-select-box" id="sortSelect" onchange="applyFilters()">
+            <option value="recommended">Recommended</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+          </select>
+        </div>
+
+        <div class="listings-grid" id="listingsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- PROPERTY DETAIL VIEW -->
+  <div id="tab-dorm-detail">
+    <button class="btn-back-browse" onclick="closeDetailView()">
+      <i class="fa-solid fa-arrow-left"></i> Back to search results
+    </button>
+
+    <div class="detail-gallery" id="detailGalleryContainer"></div>
+
+    <div class="detail-layout-grid">
+      <div class="detail-left-col">
+        <div>
+          <div class="detail-title-row">
+            <h1 id="detPropName">Sunrise Dormitory</h1>
+          </div>
+          <div class="detail-badges-row">
+            <span class="badge-type" id="detPropType">Dormitory</span>
+            <span><i class="fa-solid fa-location-dot"></i> <span id="detPropLocation">Minglanilla, Cebu</span></span>
+            <span><i class="fa-regular fa-circle-check"></i> <span id="detPropSlots">Available</span></span>
+            <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-star"></i> <span id="detPropRating">New</span></span>
+          </div>
+        </div>
+
+        <div class="detail-desc-box" id="detPropDesc">Description goes here...</div>
+
+        <div>
+          <div class="detail-section-title"><i class="fa-regular fa-circle-check"></i> Amenities</div>
+          <div class="detail-amenities-grid" id="detAmenitiesContainer"></div>
+        </div>
+
+        <div>
+          <div class="detail-section-title"><i class="fa-regular fa-file-lines"></i> House Rules</div>
+          <div class="detail-rules-box" id="detPropRules">No visitors after 10PM.</div>
+        </div>
+
+        <div>
+          <div class="detail-section-title"><i class="fa-solid fa-map-location-dot"></i> Location</div>
+          <div class="detail-map-box">
+            <div id="detMap" style="width:100%;height:100%;"></div>
+            <a id="detMapLink" href="https://www.openstreetmap.org" target="_blank" rel="noopener" class="btn-open-maps">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Maps
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="detail-section-title">Property Owner</div>
+          <div class="owner-contact-card">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div id="detOwnerInitials" style="width: 44px; height: 44px; background: #2563EB; color: #ffffff; font-weight: 800; border-radius: 50%; display: flex; align-items: center; justify-content: center;">PO</div>
+              <div>
+                <h4 id="detOwnerName" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">Property Owner</h4>
+                <p style="font-size: 0.78rem; color: #64748b;" id="detOwnerEmail">owner@dormfinder.com</p>
+              </div>
+            </div>
+            <button class="btn-msg-owner" onclick="handleProtectedAction('message')"><i class="fa-regular fa-message"></i> Message</button>
+          </div>
+        </div>
+
+        <!-- REVIEWS & RECOMMENDATIONS -->
+        <div class="rv-section">
+          <div class="rv-tabs">
+            <button class="rv-tab active" id="rvTabReviews" onclick="switchRvTab('reviews')">Reviews <span id="rvTabCount"></span></button>
+            <button class="rv-tab" id="rvTabRecs" onclick="switchRvTab('recs')">Recommendations</button>
+          </div>
+
+          <div id="rvPaneReviews">
+            <div class="rv-top">
+              <div class="rv-h">Reviews (<span id="rvCount">0</span>)</div>
+              <select class="rv-sort" id="rvSort" onchange="setRvSort(this.value)">
+                <option value="newest">Sort by: Newest</option>
+                <option value="highest">Sort by: Highest rating</option>
+                <option value="lowest">Sort by: Lowest rating</option>
+              </select>
+            </div>
+            <div id="rvSummary"></div>
+            <div id="rvForm"></div>
+            <div id="rvList"></div>
+          </div>
+
+          <div id="rvPaneRecs" style="display: none;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: ROOM PICKER AND BOOKING FORM -->
+      <div class="detail-booking-card">
+        <div class="booking-price-header">
+          <div class="booking-price-val" id="detPropPrice">₱3,500<span>/month</span></div>
+          <span class="detail-slots-badge" id="detPropSlotsBadge">1 slot left</span>
+        </div>
+
+        <div id="detPriceBreakdown"></div>
+
+        <div class="owner-notice-box" id="detOwnerNotice" style="display:none;">
+          <i class="fa-solid fa-triangle-exclamation"></i> <span id="detOwnerNoticeTitle">You're signed in as a Property Owner.</span><br/>
+          <span style="font-size: 0.78rem; font-weight: 500; color: #b45309;">Only students can submit booking requests or contact owners.</span>
+        </div>
+
+        <div id="detBookingForm">
+        <h2 class="booking-section-heading">Choose a room</h2>
+        <p class="booking-section-help">Compare the room price and available spaces, then select one.</p>
+        <div class="rooms-selector-grid" id="detRoomsGrid"></div>
+
+        <div class="booking-input-group">
+          <label>Move-in date</label>
+          <input type="date" id="detMoveInDate"/>
+        </div>
+
+        <div class="booking-input-group">
+          <label>Note to owner <span style="color:#64748b;font-weight:500">(optional)</span></label>
+          <textarea id="detBookingMsg" placeholder="Tell the owner about yourself..."></textarea>
+        </div>
+
+        <button class="btn-submit-booking" onclick="handleProtectedAction('booking')">Submit Booking Request</button>
+        <button class="btn-contact-owner" onclick="handleProtectedAction('message')">Message Owner</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="df-toast" id="dfToast"></div>
+
+  <!-- AUTH REQUIRED MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <div class="modal-icon-circle"><i class="fa-solid fa-lock"></i></div>
+      <h3>Sign In Required</h3>
+      <p>You need to be signed in to submit booking requests, message property owners, or rate and review a dorm.</p>
+      <div class="modal-actions">
+        <a href="signin.html" class="btn-modal-login">Sign In</a>
+        <a href="signup.html" class="btn-modal-signup">Sign Up</a>
+      </div>
+      <button onclick="closeAuthModal()" style="background: none; border: none; color: #94a3b8; font-size: 0.82rem; font-weight: 700; margin-top: 1rem; cursor: pointer;">Cancel</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ── Shared map helper: one Leaflet map per container, pin follows the selected property ──
+    const _dfDetailMaps = {};
+    function dfShowPropertyMap(containerId, lat, lon, name) {
+      const el = document.getElementById(containerId);
+      if (!el || typeof L === 'undefined') return;
+      lat = parseFloat(lat); lon = parseFloat(lon);
+      if (!isFinite(lat) || !isFinite(lon)) { lat = 10.2480; lon = 123.7850; }
+
+      let m = _dfDetailMaps[containerId];
+      if (!m) {
+        const map = L.map(el, { center: [lat, lon], zoom: 16, scrollWheelZoom: false });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        }).addTo(map);
+        const icon = L.divIcon({ className: '', html: '<div class="df-pin"></div>',
+          iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -30] });
+        const marker = L.marker([lat, lon], { icon }).addTo(map);
+        map.on('click', () => map.scrollWheelZoom.enable());
+        // The map lives in a hidden tab until a property is opened, so resize it when it appears
+        if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(el);
+        m = _dfDetailMaps[containerId] = { map, marker };
+      }
+      m.marker.setLatLng([lat, lon]);
+      m.marker.unbindTooltip();
+      if (name) m.marker.bindTooltip(name, { direction: 'top', offset: [0, -30] });
+      m.map.setView([lat, lon], 16);
+      setTimeout(() => m.map.invalidateSize(), 80);
+    }
+    /* ══════════ AMENITY PRICES (each amenity is free or has a monthly price) ══════════ */
+    function dfEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function dfPeso(n) { return '₱' + Math.round(Number(n) || 0).toLocaleString('en-PH'); }
+    function dfRent(p) { return parseFloat(String(p.rawRent || p.rent || '0').replace(/[^0-9.]/g, '')) || 0; }
+    function dfAmenityPrice(p, name) { const v = p && p.amenityPrices ? Number(p.amenityPrices[name]) : 0; return v > 0 ? v : 0; }
+    function dfAmenityFees(p) { return (p.amenities || []).reduce((sum, a) => sum + dfAmenityPrice(p, a), 0); }
+    function dfTotalMonthly(p) { return dfRent(p) + dfAmenityFees(p); }
+    function dfAmenityPill(p, name) {
+      const price = dfAmenityPrice(p, name);
+      return `<div class="detail-amenity-pill"><i class="fa-solid fa-check" style="color:#2563eb"></i> ${dfEsc(name)} ` +
+        (price ? `<span class="am-tag paid">+${dfPeso(price)}/mo</span>` : '<span class="am-tag free">Free</span>') + '</div>';
+    }
+    // Shows rent + every paid amenity = total per month (nothing is shown if all amenities are free)
+    function dfPriceBreakdown(p) {
+      const names = p.amenities || [];
+      const paid = names.filter(a => dfAmenityPrice(p, a) > 0);
+      if (!paid.length) return '';
+      const free = names.filter(a => dfAmenityPrice(p, a) === 0);
+      return `<div class="price-breakdown">
+        <div class="pb-title">Monthly cost</div>
+        <div class="pb-row"><span>Room rent</span><b>${dfPeso(dfRent(p))}</b></div>
+        ${paid.map(a => `<div class="pb-row"><span>${dfEsc(a)}</span><b>+${dfPeso(dfAmenityPrice(p, a))}</b></div>`).join('')}
+        <div class="pb-row total"><span>Total per month</span><b>${dfPeso(dfTotalMonthly(p))}</b></div>
+        ${free.length ? `<div class="pb-free"><i class="fa-solid fa-check"></i> Free: ${free.map(dfEsc).join(', ')}</div>` : ''}
+      </div>`;
+    }
+    function dfPriceHeader(p) {
+      return dfAmenityFees(p) > 0
+        ? `${dfPeso(dfTotalMonthly(p))}<span>/month total</span>`
+        : `${p.rent}<span>/month</span>`;
+    }
+
+    let allProperties = [];
+    let activeProperty = null;
+    let selectedRoom = null;
+    let selectedRoomId = null;
+
+    (async function initBrowse() {
+      const sessionUser = JSON.parse(localStorage.getItem('df_user') || 'null');
+
+      // ── Student redirect ──────────────────────────────────
+      // Students have their own Browse tab inside student-dashboard.html.
+      // Sending them there keeps both experiences in one place.
+      if (sessionUser && sessionUser.role === 'student') {
+        // Preserve any ?property=... deep-link so the dashboard can open it
+        const qs = window.location.search;
+        window.location.replace('student-dashboard.html' + qs);
+        return; // stop — page is navigating away
+      }
+
+      if (sessionUser && sessionUser.name) {
+        document.getElementById('navAuthLinks').innerHTML = `
+          <a href="${sessionUser.role === 'owner' ? 'owner-dashboard.html' : 'student-dashboard.html'}" class="btn-nav-signup">Dashboard (${sessionUser.name.split(' ')[0]})</a>
+        `;
+      }
+
+      try {
+        const res = await fetch('/api/properties');
+        const data = await res.json();
+        if (res.ok && data.success) {
+          allProperties = data.properties;
+          applyFilters();
+        }
+      } catch (err) {
+        console.error('Failed to load database properties:', err);
+      }
+    })();
+
+    function applyFilters() {
+      const searchVal = document.getElementById('searchInput').value.toLowerCase().trim();
+      const typeVal = document.getElementById('typeSelect').value.toLowerCase();
+      const priceVal = document.getElementById('priceSelect').value;
+      const minPrice = Math.max(0, parseInt(document.getElementById('minPriceInput').value) || 0);
+      const maxPrice = Math.max(0, parseInt(document.getElementById('maxPriceInput').value) || 0) || Infinity;
+
+      const checkedTypes = Array.from(document.querySelectorAll('.type-chk:checked')).map(c => c.value);
+      const checkedAmenities = Array.from(document.querySelectorAll('.amenity-chk:checked')).map(c => c.value);
+      const sortOption = document.getElementById('sortSelect').value;
+
+      let filtered = allProperties.filter(p => {
+        const name = p.name.toLowerCase();
+        const address = `${p.address || ''} ${p.barangay || ''}`.toLowerCase();
+        const type = (p.type || '').toLowerCase();
+        const price = parseInt(p.rawRent || '0');
+
+        const matchesSearch = !searchVal || name.includes(searchVal) || address.includes(searchVal);
+        const matchesSelectType = !typeVal || type.includes(typeVal);
+        const matchesTypeCheck = checkedTypes.length === 0 || checkedTypes.some(t => type.includes(t));
+
+        let matchesPriceRange = price >= minPrice && price <= maxPrice;
+        if (priceVal === '3000') matchesPriceRange = price <= 3000;
+        else if (priceVal === '4000') matchesPriceRange = price > 3000 && price <= 4000;
+        else if (priceVal === '4000+') matchesPriceRange = price > 4000;
+
+        const matchesAmenities = checkedAmenities.every(a => (p.amenities || []).includes(a));
+
+        return matchesSearch && matchesSelectType && matchesTypeCheck && matchesPriceRange && matchesAmenities;
+      });
+
+      if (sortOption === 'price-low') {
+        filtered.sort((a, b) => parseInt(a.rawRent || 0) - parseInt(b.rawRent || 0));
+      } else if (sortOption === 'price-high') {
+        filtered.sort((a, b) => parseInt(b.rawRent || 0) - parseInt(a.rawRent || 0));
+      }
+
+      renderListings(filtered);
+    }
+
+    function renderListings(properties) {
+      const grid = document.getElementById('listingsGrid');
+      document.getElementById('resultsCountText').textContent = `Showing ${properties.length} result${properties.length === 1 ? '' : 's'}`;
+
+      if (properties.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column: 1 / -1; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 4rem 2rem; text-align: center;">
+            <i class="fa-solid fa-house-chimney-crack" style="font-size: 2.5rem; color: #94a3b8; margin-bottom: 1rem;"></i>
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 6px;">No dorms match your filters</h3>
+            <p style="font-size: 0.875rem; color: #64748b;">Try adjusting your price range or clearing selected filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      properties.forEach(p => {
+        html += `
+          <div class="dorm-card" onclick="openDetailView(${p.id})">
+            <div class="dorm-img-wrap" style="background-image: url('${p.image || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&q=80'}')">
+              <span class="dorm-status-badge">${p.type || 'Dormitory'}</span>
+              <button class="dorm-fav-btn" onclick="event.stopPropagation(); handleProtectedAction('save')"><i class="fa-regular fa-heart"></i></button>
+            </div>
+            <div class="dorm-content">
+              <div>
+                <div class="dorm-top-info">
+                  <div class="dorm-name">${p.name}</div>
+                  <div class="dorm-rating"><i class="fa-solid fa-star"></i> ${Number(p.reviewCount) > 0 ? Number(p.rating).toFixed(1) : 'New'}</div>
+                </div>
+                <div class="dorm-location">${escHtml(browserPropertyLocation(p))}</div>
+              </div>
+              <div class="dorm-footer-info">
+                <span><i class="fa-solid fa-location-dot"></i> Minglanilla</span>
+                <div class="dorm-price">${p.rent}<span>/mo</span>${dfAmenityFees(p) > 0 ? `<div class="dorm-total">${dfPeso(dfTotalMonthly(p))} total with amenities</div>` : ''}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      grid.innerHTML = html;
+    }
+
+    function setTagFilter(keyword, btnElem) {
+      document.querySelectorAll('.search-tags-row .tag-pill').forEach(p => p.classList.remove('active'));
+      btnElem.classList.add('active');
+      document.getElementById('quickAreaSelect').value = '';
+      document.getElementById('searchInput').value = '';
+      applyFilters();
+    }
+
+    function setQuickAreaFilter(select) {
+      document.querySelectorAll('.search-tags-row .tag-pill').forEach(p => p.classList.remove('active'));
+      if (!select.value) document.getElementById('allMinglanillaAreas').classList.add('active');
+      document.getElementById('searchInput').value = select.value;
+      applyFilters();
+    }
+
+    function browserPropertyLocation(property) {
+      const area = (property.barangay || '').trim();
+      if (area && area.toLowerCase() !== 'minglanilla') return `${area}, Minglanilla, Cebu`;
+      return property.address || 'Minglanilla, Cebu';
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('quickAreaSelect').value = '';
+      document.getElementById('allMinglanillaAreas').classList.add('active');
+      document.getElementById('typeSelect').value = '';
+      document.getElementById('priceSelect').value = '';
+      document.getElementById('minPriceInput').value = '';
+      document.getElementById('maxPriceInput').value = '';
+      document.querySelectorAll('.type-chk, .amenity-chk').forEach(c => c.checked = false);
+      applyFilters();
+    }
+
+    function openDetailView(id) {
+      const p = allProperties.find(x => Number(x.id) === Number(id));
+      if (!p) return;
+      activeProperty = p;
+      const moveInInput = document.getElementById('detMoveInDate');
+      const todayParts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      moveInInput.min = `${todayParts.find(x => x.type === 'year').value}-${todayParts.find(x => x.type === 'month').value}-${todayParts.find(x => x.type === 'day').value}`;
+
+      document.getElementById('detPropName').textContent = p.name;
+      document.getElementById('detPropRating').textContent = Number(p.reviewCount) > 0 ? `${Number(p.rating).toFixed(1)} (${p.reviewCount})` : 'New';
+      document.getElementById('detPropType').textContent = p.type || 'Dormitory';
+      document.getElementById('detPropLocation').textContent = browserPropertyLocation(p);
+      document.getElementById('detPropDesc').textContent = p.desc || 'No description provided.';
+      document.getElementById('detPropRules').textContent = p.rules || 'No specific rules.';
+      document.getElementById('detPropPrice').innerHTML = dfPriceHeader(p);
+      document.getElementById('detPriceBreakdown').innerHTML = dfPriceBreakdown(p);
+
+      const slotsText = (p.rooms || []).some(r => r.status === 'available' && Number(r.available_slots) > 0) ? 'Available' : 'Unavailable';
+      document.getElementById('detPropSlots').textContent = slotsText;
+      document.getElementById('detPropSlotsBadge').textContent = slotsText;
+      const availKey = slotsText.toLowerCase();
+      document.getElementById('detPropSlotsBadge').className = 'detail-slots-badge ' + availKey;
+
+      // Owners and admins can't book or message: show a notice instead of the booking form
+      const viewer = JSON.parse(localStorage.getItem('df_user') || 'null');
+      const isStaff = !!(viewer && (viewer.role === 'owner' || viewer.role === 'admin'));
+      document.getElementById('detBookingForm').style.display = isStaff ? 'none' : '';
+      const ownerNotice = document.getElementById('detOwnerNotice');
+      ownerNotice.style.display = isStaff ? '' : 'none';
+      document.getElementById('detOwnerNoticeTitle').textContent = viewer && viewer.role === 'admin'
+        ? "You're signed in as an Admin." : "You're signed in as a Property Owner.";
+      // Reserved / taken: students can't send a new request right now
+      const bookBtn = document.querySelector('#detBookingForm .btn-submit-booking');
+      if (bookBtn) {
+        const blocked = availKey !== 'available';
+        bookBtn.disabled = blocked;
+        bookBtn.style.opacity = blocked ? '0.6' : '';
+        bookBtn.style.cursor = blocked ? 'not-allowed' : '';
+        bookBtn.textContent = blocked ? `Currently ${availKey}` : 'Submit Booking Request';
+      }
+
+      // Pinned location (same logic as the owner dashboard)
+      const lat = parseFloat(p.lat) || 10.2480;
+      const lon = parseFloat(p.lon) || 123.7850;
+      dfShowPropertyMap('detMap', lat, lon, p.name);
+      document.getElementById('detMapLink').href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+
+      const ownerName = p.owner_name || 'Property Owner';
+      const ownerEmail = p.owner_email || 'owner@dormfinder.com';
+      document.getElementById('detOwnerName').textContent = ownerName;
+      document.getElementById('detOwnerEmail').textContent = ownerEmail;
+      document.getElementById('detOwnerInitials').textContent = ownerName.slice(0, 2).toUpperCase();
+
+      // Photo gallery (same layout as the owner dashboard)
+      const fallbackImg = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&q=80';
+      const imgs = (p.images && p.images.length > 0) ? p.images : [p.image || fallbackImg];
+      document.getElementById('detailGalleryContainer').innerHTML = dfBuildGallery(imgs);
+
+      const listAm = (p.amenities && p.amenities.length > 0) ? p.amenities : ['WiFi', 'AC', 'Kitchen'];
+      document.getElementById('detAmenitiesContainer').innerHTML = listAm.map(am => dfAmenityPill(p, am)).join('');
+
+      // Rooms: total / available come from the owner's listing (same as student dashboard)
+      let roomsHtml = '';
+      selectedRoom = null; selectedRoomId = null;
+      (p.rooms || []).forEach(room => {
+        const roomName = room.room_name;
+        const roomPriceBasis = room.pricing_basis === 'per_person' ? 'per person' : (room.pricing_basis === 'per_room' ? 'per room' : '');
+        const isAvailable = room.status === 'available' && Number(room.available_slots) > 0 && room.capacity != null;
+        let cls = 'room-card-option';
+        if (isAvailable && !selectedRoom) { cls += ' selected'; selectedRoom = roomName; selectedRoomId = room.id; }
+        if (!isAvailable) cls += ' taken';
+        const clickAttr = isAvailable ? `onclick="selectRoomCard(this, ${room.id}, '${roomName.replace(/'/g, '&#39;')}')"` : '';
+        roomsHtml += `
+          <div class="${cls}" ${clickAttr}>
+            <div class="room-title">${roomName} · ${room.room_type || ''}</div>
+            <div class="room-price">${Number(room.monthly_rate) > 0 ? `₱${Number(room.monthly_rate).toLocaleString()}/mo${roomPriceBasis ? ` · ${roomPriceBasis}` : ''}` : 'Room pricing not set'}</div>
+            <div class="room-status ${isAvailable ? 'avail' : 'taken'}">• ${isAvailable ? `${room.available_slots} of ${room.capacity} spaces available` : (room.status === 'legacy_incomplete' ? 'Owner completing room details' : (room.status === 'fully_occupied' ? 'Fully occupied' : 'Unavailable'))}</div>
+          </div>
+        `;
+      });
+      document.getElementById('detRoomsGrid').innerHTML = roomsHtml;
+
+      document.getElementById('browseViewContainer').style.display = 'none';
+      document.getElementById('tab-dorm-detail').classList.add('active');
+      window.scrollTo(0, 0);
+      initReviewsSection(p);
+    }
+
+    function selectRoomCard(el, roomId, roomName) {
+      document.querySelectorAll('.room-card-option').forEach(r => r.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedRoom = roomName;
+      selectedRoomId = roomId;
+    }
+
+    function closeDetailView() {
+      document.getElementById('tab-dorm-detail').classList.remove('active');
+      document.getElementById('browseViewContainer').style.display = 'block';
+      window.scrollTo(0, 0);
+    }
+
+    function handleProtectedAction(actionType) {
+      const sessionUser = JSON.parse(localStorage.getItem('df_user') || 'null');
+      if (!sessionUser || !sessionUser.email) {
+        document.getElementById('authModal').classList.add('open');
+        return;
+      }
+      if (sessionUser.role === 'owner' || sessionUser.role === 'admin') {
+        alert("You're signed in as a " + (sessionUser.role === 'admin' ? 'Admin' : 'Property Owner') + '. Only students can submit booking requests or contact owners.');
+        return;
+      }
+
+      if (actionType === 'booking') {
+        if (!selectedRoom) {
+          alert('No rooms are currently available for this property.');
+          return;
+        }
+        const moveIn = document.getElementById('detMoveInDate').value;
+        if (!moveIn) {
+          alert('Please select a move-in date.');
+          return;
+        }
+        if (moveIn < document.getElementById('detMoveInDate').min) {
+          alert('Choose today or a future move-in date.');
+          return;
+        }
+        alert('Please complete your booking request inside your student dashboard.');
+        const qs = new URLSearchParams({ property: String(activeProperty.id), room: String(selectedRoomId), move_in: moveIn });
+        window.location.href = 'student-dashboard.html?' + qs.toString();
+      } else if (actionType === 'message') {
+        window.location.href = 'student-dashboard.html';
+      } else if (actionType === 'save') {
+        fetch('/api/saved-properties', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sessionUser.token || '') },
+          body: JSON.stringify({ property_id: activeProperty && activeProperty.id }) }).then(async res => {
+          const data = await res.json(); if (!res.ok || !data.success) throw new Error(data.message || 'Could not save this property.');
+          alert('Property saved to your account.');
+        }).catch(e => alert(e.message));
+      }
+      // 'review' needs nothing more here: being signed in is all the check it requires
+    }
+
+
+    /* ══════════ REVIEWS & RECOMMENDATIONS ══════════ */
+    const RV_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+    const RV_COLORS = [['#fde4d3', '#9a3412'], ['#fbd5e0', '#9d174d'], ['#dbeafe', '#1e40af'], ['#dcfce7', '#166534'], ['#ede9fe', '#5b21b6'], ['#fef3c7', '#92400e']];
+    let rvState = { propId: null, reviews: [], summary: null, filter: 0, sort: 'newest', shown: 5, myRating: 0 };
+
+    const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g,
+      c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    function dfToast(msg) {
+      const el = document.getElementById('dfToast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(dfToast._t);
+      dfToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+    function ratingLabel(p) { return p && Number(p.reviewCount) > 0 ? Number(p.rating).toFixed(1) : 'New'; }
+    function dfSessionUser() { try { return JSON.parse(localStorage.getItem('df_user') || 'null'); } catch (e) { return null; } }
+    // Guests get the same Sign In / Sign Up popup used for booking and messaging
+    function requireSignIn() {
+      const u = dfSessionUser();
+      if (u && u.email) return true;
+      handleProtectedAction('review');
+      return false;
+    }
+    function starsHtml(n) {
+      let out = '';
+      for (let i = 1; i <= 5; i++) out += `<span class="${i <= Math.round(n) ? 'on' : ''}">★</span>`;
+      return `<span class="rv-stars">${out}</span>`;
+    }
+    function timeAgo(ts) {
+      if (!ts) return '';
+      const d = new Date(String(ts).replace(' ', 'T') + 'Z');   // the server stores UTC
+      const sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'} ago`;
+      if (sec < 60) return 'Just now';
+      if (sec < 3600) return plural(Math.floor(sec / 60), 'min');
+      if (sec < 86400) return plural(Math.floor(sec / 3600), 'hour');
+      if (sec < 604800) return plural(Math.floor(sec / 86400), 'day');
+      if (sec < 2592000) return plural(Math.floor(sec / 604800), 'week');
+      if (sec < 31536000) return plural(Math.floor(sec / 2592000), 'month');
+      return plural(Math.floor(sec / 31536000), 'year');
+    }
+
+    function updateDetailRating(p) {
+      document.getElementById('detPropRating').textContent = Number(p.reviewCount) > 0 ? `${Number(p.rating).toFixed(1)} (${p.reviewCount})` : 'New';
+    }
+
+    function initReviewsSection(p) {
+      updateDetailRating(p);
+      rvState = { propId: p.id, reviews: [], summary: null, filter: 0, sort: 'newest', shown: 5, myRating: 0 };
+      document.getElementById('rvSort').value = 'newest';
+      document.getElementById('rvTabCount').textContent = '';
+      document.getElementById('rvCount').textContent = '0';
+      switchRvTab('reviews');
+      renderRecommendations(p);
+      loadReviews(p);
+    }
+
+    function switchRvTab(tab) {
+      document.getElementById('rvPaneReviews').style.display = tab === 'reviews' ? 'block' : 'none';
+      document.getElementById('rvPaneRecs').style.display = tab === 'recs' ? 'block' : 'none';
+      document.getElementById('rvTabReviews').classList.toggle('active', tab === 'reviews');
+      document.getElementById('rvTabRecs').classList.toggle('active', tab === 'recs');
+    }
+
+    async function loadReviews(p) {
+      const list = document.getElementById('rvList');
+      list.innerHTML = '<div class="rv-loading">Loading reviews…</div>';
+      document.getElementById('rvSummary').innerHTML = '';
+      document.getElementById('rvForm').innerHTML = '';
+      const u = dfSessionUser();
+      try {
+        const res = await fetch(`/api/properties/${p.id}/reviews?viewer_email=${encodeURIComponent(u && u.email ? u.email : '')}`);
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error('bad response');
+        if (rvState.propId !== p.id) return;            // another dorm was opened meanwhile
+        rvState.reviews = data.reviews;
+        rvState.summary = data.summary;
+      } catch (err) {
+        list.innerHTML = '<div class="rv-loading">Could not load reviews right now.</div>';
+        return;
+      }
+      renderRvSummary();
+      renderRvForm();
+      renderRvList();
+    }
+
+    function renderRvSummary() {
+      const s = rvState.summary;
+      const el = document.getElementById('rvSummary');
+      document.getElementById('rvTabCount').textContent = s.count ? `(${s.count})` : '';
+      document.getElementById('rvCount').textContent = s.count;
+
+      if (!s.count) {
+        el.innerHTML = `<div class="rv-empty-state"><div class="rv-empty-icon"><i class="fa-regular fa-star" aria-hidden="true"></i></div><div><strong>No reviews yet</strong><p>Be the first student to share a rating and help others choose.</p></div></div>`;
+        return;
+      }
+      let chips = `<button class="rv-chip ${rvState.filter === 0 ? 'active' : ''}" onclick="setRvFilter(0)">All</button>`;
+      for (let n = 5; n >= 1; n--) {
+        const c = s.distribution[String(n)] || 0;
+        chips += `<button class="rv-chip ${rvState.filter === n ? 'active' : ''} ${c === 0 ? 'zero' : ''}" onclick="setRvFilter(${n})">${n} ★ (${c})</button>`;
+      }
+      el.innerHTML = `
+        <div class="rv-summary">
+          <div class="rv-score">
+            <div class="n">${s.average.toFixed(1)}<span>/5</span></div>
+            ${starsHtml(s.average).replace('rv-stars', 'rv-stars big')}
+            <div class="sub">${s.count} review${s.count === 1 ? '' : 's'}</div>
+            <div class="rec"><i class="fa-regular fa-thumbs-up"></i> ${s.recommendPct}% recommend</div>
+          </div>
+          <div class="rv-chips">${chips}</div>
+        </div>`;
+    }
+
+    function setRvFilter(n) { rvState.filter = (rvState.filter === n ? 0 : n); rvState.shown = 5; renderRvSummary(); renderRvList(); }
+    function setRvSort(v) { rvState.sort = v; rvState.shown = 5; renderRvList(); }
+    function showMoreReviews() { rvState.shown += 5; renderRvList(); }
+
+    function renderRvList() {
+      const el = document.getElementById('rvList');
+      let list = rvState.reviews.slice();
+      if (rvState.filter) list = list.filter(r => r.rating === rvState.filter);
+      if (rvState.sort === 'highest') list.sort((a, b) => b.rating - a.rating || b.id - a.id);
+      else if (rvState.sort === 'lowest') list.sort((a, b) => a.rating - b.rating || b.id - a.id);
+
+      if (!list.length) {
+        el.innerHTML = rvState.reviews.length ? '<div class="rv-none">No reviews with that rating.</div>' : '';
+        return;
+      }
+      const visible = list.slice(0, rvState.shown);
+      el.innerHTML = visible.map(r => {
+        const name = r.name || 'Student';
+        const hash = [...name].reduce((h, ch) => h + ch.charCodeAt(0), 0);
+        const [bg, fg] = RV_COLORS[hash % RV_COLORS.length];
+        return `
+          <div class="rv-item">
+            <div class="rv-avatar" style="background:${bg}; color:${fg}">${escHtml(name.trim().charAt(0).toUpperCase())}</div>
+            <div class="rv-body">
+              <div class="rv-head">
+                <b>${escHtml(name)}${r.mine ? ' (you)' : ''}</b>
+                <span class="rv-time">${timeAgo(r.created_at)}</span>
+                ${r.booked ? '<span class="rv-tag"><i class="fa-solid fa-circle-check"></i> Booked here</span>' : ''}
+              </div>
+              ${starsHtml(r.rating)}
+              ${r.comment ? `<div class="rv-text">${escHtml(r.comment)}</div>` : ''}
+              <div class="rv-rec-tag ${r.recommend ? '' : 'no'}"><i class="fa-regular ${r.recommend ? 'fa-thumbs-up' : 'fa-thumbs-down'}"></i> ${r.recommend ? 'Recommends this dorm' : 'Does not recommend'}</div>
+              ${r.mine ? `<div class="rv-own"><button class="d" onclick="deleteMyReview()"><i class="fa-regular fa-trash-can"></i> Delete</button></div>` : ''}
+            </div>
+          </div>`;
+      }).join('') + (list.length > visible.length ? `<button class="rv-more" onclick="showMoreReviews()">Show more reviews (${list.length - visible.length})</button>` : '');
+    }
+
+    function renderRvForm() {
+      const box = document.getElementById('rvForm');
+      const p = activeProperty;
+      const u = dfSessionUser();
+      if (!p) { box.innerHTML = ''; return; }
+
+      const signedIn = !!(u && u.email);
+      if (signedIn && u.role === 'admin') { box.innerHTML = ''; return; }
+      if (signedIn && p.owner_email && p.owner_email.toLowerCase() === u.email.toLowerCase()) {
+        box.innerHTML = `<div class="rv-note"><i class="fa-regular fa-circle-user"></i><span>You cannot review your own property.</span></div>`;
+        return;
+      }
+      // Already reviewed -> no form. They can delete their review from the list, then post a new one.
+      if (signedIn && rvState.reviews.some(r => r.mine)) { box.innerHTML = ''; rvState.myRating = 0; return; }
+
+      // The form is visible to everyone; guests are asked to sign in / sign up as soon as they try to use it.
+      rvState.myRating = 0;
+      box.innerHTML = `
+        <div class="rv-form-card">
+          <div class="rv-form-title">Rate this dorm</div>
+          <div class="rv-star-row">
+            <div class="rv-star-input" id="rvStarInput" onmouseleave="paintRvStars(rvState.myRating)">
+              ${[1, 2, 3, 4, 5].map(v => `<button type="button" data-v="${v}" onmouseenter="paintRvStars(${v})" onclick="setRvRating(${v})" aria-label="${v} star${v === 1 ? '' : 's'}">★</button>`).join('')}
+            </div>
+            <span id="rvStarLabel"></span>
+          </div>
+          <textarea id="rvComment" maxlength="1000" onfocus="if (!requireSignIn()) this.blur()" placeholder="Share your experience: owner, cleanliness, noise, location, value for money…"></textarea>
+          <div class="rv-form-bottom">
+            <label class="rv-rec-check"><input type="checkbox" id="rvRecommend" checked onclick="if (!requireSignIn()) return false"> I recommend this dorm</label>
+            <div class="rv-form-actions">
+              <button type="button" class="rv-submit" id="rvSubmitBtn" onclick="submitReview()">Post review</button>
+            </div>
+          </div>
+        </div>`;
+      paintRvStars(0);
+    }
+
+    function paintRvStars(n) {
+      document.querySelectorAll('#rvStarInput button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) <= n));
+      const lbl = document.getElementById('rvStarLabel');
+      if (lbl) lbl.textContent = n ? RV_LABELS[n] : 'Tap a star to rate';
+    }
+    function setRvRating(v) {
+      if (!requireSignIn()) return;
+      rvState.myRating = v;
+      paintRvStars(v);
+    }
+
+    function applySummaryToProperty(p, s) {
+      p.rating = s.average; p.reviewCount = s.count; p.recommendPct = s.recommendPct;
+      updateDetailRating(p);
+      applyFilters();                                  // refresh the rating shown on the dorm cards
+      renderRecommendations(p);
+    }
+
+    async function submitReview() {
+      if (!requireSignIn()) return;
+      const u = dfSessionUser();
+      const p = activeProperty;
+      if (!p) return;
+      if (!rvState.myRating) { dfToast('Please choose a star rating first.'); return; }
+
+      const btn = document.getElementById('rvSubmitBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/properties/${p.id}/reviews`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_email: u.email,
+            rating: rvState.myRating,
+            comment: document.getElementById('rvComment').value,
+            recommend: document.getElementById('rvRecommend').checked
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          applySummaryToProperty(p, data.summary);
+          await loadReviews(p);
+          dfToast(data.message);
+        } else {
+          dfToast(data.message || 'Could not save your review.');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        dfToast('Could not connect to the server.');
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteMyReview() {
+      const u = dfSessionUser();
+      const p = activeProperty;
+      const mine = rvState.reviews.find(r => r.mine);
+      if (!u || !p || !mine) return;
+      if (!confirm('Delete your review?')) return;
+      try {
+        const res = await fetch(`/api/reviews/${mine.id}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_email: u.email })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          applySummaryToProperty(p, data.summary);
+          await loadReviews(p);
+          dfToast('Your review was deleted.');
+        } else {
+          dfToast(data.message || 'Could not delete the review.');
+        }
+      } catch (err) {
+        dfToast('Could not connect to the server.');
+      }
+    }
+
+    // ── Recommendations: similar dorms, ranked by type, price, rating, availability and area ──
+    function renderRecommendations(base) {
+      const pane = document.getElementById('rvPaneRecs');
+      const peso = n => '₱' + Number(n).toLocaleString('en-PH');
+      const rentOf = p => parseFloat(String(p.rawRent || p.rent || '0').replace(/[^0-9.]/g, '')) || 0;
+      const baseRent = rentOf(base);
+      const baseType = (base.type || '').toLowerCase();
+      const baseArea = (base.barangay || '').toLowerCase();
+
+      const ranked = allProperties
+        .filter(o => Number(o.id) !== Number(base.id))
+        .map(o => {
+          let score = 0;
+          const why = [];
+          const rent = rentOf(o);
+          if (baseType && (o.type || '').toLowerCase() === baseType) { score += 2; why.push('Same type'); }
+          if (baseRent > 0 && rent > 0) {
+            const diff = Math.abs(rent - baseRent) / baseRent;
+            if (diff <= 0.2) { score += 2; why.push('Similar price'); }
+            else if (diff <= 0.4) { score += 1; }
+            if (rent < baseRent * 0.9) { score += 1; why.push(`${peso(baseRent - rent)} cheaper`); }
+          }
+          if (Number(o.reviewCount) > 0) {
+            score += (Number(o.rating) / 5) * 3;
+            if (Number(o.rating) >= 4.5) why.push('Top rated');
+            if (Number(o.recommendPct) >= 80 && Number(o.reviewCount) >= 2) why.push(`${o.recommendPct}% recommend`);
+          }
+          const avail = parseInt(o.availRooms) || 0;
+          if (avail > 0) { score += 1; why.push(`${avail} room${avail === 1 ? '' : 's'} free`); } else { score -= 2; }
+          if (baseArea && (o.barangay || '').toLowerCase() === baseArea) { score += 1; why.push('Same area'); }
+          return { o, score, why: why.slice(0, 3) };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4);
+
+      if (!ranked.length) {
+        pane.innerHTML = '<div class="rv-none">There are no other dorms to recommend yet.</div>';
+        return;
+      }
+      pane.innerHTML = `
+        <div class="rec-intro">Dorms you may also like, based on <b>${escHtml(base.name)}</b>.</div>
+        <div class="rec-grid">
+          ${ranked.map(({ o, why }) => `
+            <div class="rec-card" onclick="openDetailView(${Number(o.id)})">
+              <div class="rec-img" style="background-image: url('${escHtml(o.image || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&q=80')}')"></div>
+              <div class="rec-body">
+                <div class="rec-top">
+                  <div class="rec-name">${escHtml(o.name)}</div>
+                  <div class="rec-rate"><i class="fa-solid fa-star"></i> ${ratingLabel(o)}${Number(o.reviewCount) > 0 ? ` (${o.reviewCount})` : ''}</div>
+                </div>
+                <div class="rec-loc">${escHtml(o.address || '')}</div>
+                <div class="rec-reasons">${why.map(w => `<span>${escHtml(w)}</span>`).join('')}</div>
+                <div class="rec-price">${escHtml(o.rent)} <small>/month</small></div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('open');
+    }
+
+;
+    window.__dfGallery = [];
+    let __dfLbIndex = 0;
+    function dfOpenLightbox(startIndex) {
+      if (!window.__dfGallery.length) return;
+      __dfLbIndex = startIndex || 0;
+      document.getElementById('dfLbStrip').innerHTML = window.__dfGallery.map((src, i) =>
+        `<div class="lb-thumb" data-i="${i}" style="background-image:url('${src}')"></div>`).join('');
+      document.querySelectorAll('#dfLbStrip .lb-thumb').forEach(t =>
+        t.addEventListener('click', () => dfLbShow(parseInt(t.dataset.i))));
+      document.getElementById('dfLightbox').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      dfLbShow(__dfLbIndex);
+    }
+    function dfLbShow(i) {
+      const n = window.__dfGallery.length;
+      __dfLbIndex = (i + n) % n;
+      document.getElementById('dfLbImg').src = window.__dfGallery[__dfLbIndex];
+      document.getElementById('dfLbCounter').textContent = `${__dfLbIndex + 1} / ${n}`;
+      document.querySelectorAll('#dfLbStrip .lb-thumb').forEach((t, k) => t.classList.toggle('active', k === __dfLbIndex));
+    }
+    function dfLbStep(d) { dfLbShow(__dfLbIndex + d); }
+    function dfCloseLightbox() {
+      document.getElementById('dfLightbox').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('dfLightbox').classList.contains('open')) return;
+      if (e.key === 'Escape') dfCloseLightbox();
+      if (e.key === 'ArrowLeft') dfLbStep(-1);
+      if (e.key === 'ArrowRight') dfLbStep(1);
+    });
+    // Builds the 1 main + 2 side photo layout and makes every photo open the viewer
+    function dfBuildGallery(imgs) {
+      const list = (imgs || []).filter(Boolean);
+      window.__dfGallery = list;
+      const a = list[0], b = list[1] || list[0], c = list[2] || list[0];
+      return `
+        <div class="detail-main-img clickable-photo" style="background-image:url('${a}')" onclick="dfOpenLightbox(0)"></div>
+        <div class="detail-side-imgs">
+          <div class="detail-sub-img clickable-photo" style="background-image:url('${b}')" onclick="dfOpenLightbox(${list[1] ? 1 : 0})"></div>
+          <div class="detail-sub-img clickable-photo" style="background-image:url('${c}')" onclick="dfOpenLightbox(${list[2] ? 2 : 0})">
+            <div style="position:absolute;inset:0;background:rgba(15,23,42,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;border-radius:14px;">
+              <i class="fa-regular fa-image" style="font-size:1.1rem;margin-bottom:2px;"></i>
+              View all ${list.length} photo${list.length === 1 ? '' : 's'}
+            </div>
+          </div>
+        </div>`;
+    }
+
+
+</script>
+
+  <!-- Photo viewer -->
+  <div id="dfLightbox" onclick="if(event.target===this||event.target.classList.contains('lb-stage'))dfCloseLightbox()">
+    <div class="lb-stage">
+      <span class="lb-counter" id="dfLbCounter"></span>
+      <button class="lb-btn lb-close" onclick="dfCloseLightbox()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <button class="lb-btn lb-prev" onclick="dfLbStep(-1)" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+      <img class="lb-img" id="dfLbImg" alt="Property photo">
+      <button class="lb-btn lb-next" onclick="dfLbStep(1)" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+    <div class="lb-strip" id="dfLbStrip"></div>
+  </div>
+
+</body>
+</html>
+<script>
+/**
+ * ╔══════════════════════════════════════════════════════════╗
+ * ║   DormFinder — PREMIUM EFFECTS ENGINE                   ║
+ * ║   Particles · 3D Tilt · Animated Counters               ║
+ * ║   Cursor Glow · Page Transitions · Number Roll           ║
+ * ╚══════════════════════════════════════════════════════════╝
+ */
+
+(function DormFinderPremium() {
+  'use strict';
+
+  /* ── 1. CURSOR GLOW ───────────────────────────────────────── */
+  function initCursorGlow() {
+    // Only on non-touch devices
+    if ('ontouchstart' in window) return;
+    const glow = document.createElement('div');
+    glow.id = 'df-cursor-glow';
+    document.body.appendChild(glow);
+
+    let mx = -999, my = -999;
+    let cx = -999, cy = -999;
+    let raf;
+
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    document.addEventListener('mouseleave', () => { glow.style.opacity = '0'; });
+    document.addEventListener('mouseenter', () => { glow.style.opacity = '1'; });
+
+    function loop() {
+      cx += (mx - cx) * 0.1;
+      cy += (my - cy) * 0.1;
+      glow.style.left = cx + 'px';
+      glow.style.top  = cy + 'px';
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+
+  /* ── 2. PARTICLE CANVAS ───────────────────────────────────── */
+  function initParticles(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const count = window.innerWidth < 768 ? 36 : 72;
+    const particles = Array.from({ length: count }, () => createParticle(canvas));
+
+    function createParticle(canvas) {
+      return {
+        x:    Math.random() * canvas.width,
+        y:    Math.random() * canvas.height,
+        r:    Math.random() * 1.8 + 0.4,
+        vx:   (Math.random() - 0.5) * 0.35,
+        vy:   (Math.random() - 0.5) * 0.35,
+        alpha: Math.random() * 0.5 + 0.1,
+        hue:  Math.random() > 0.6 ? 220 : 43  // blue or gold
+      };
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.hue === 43
+          ? `rgba(255,201,40,${p.alpha})`
+          : `rgba(96,165,250,${p.alpha})`;
+        ctx.fill();
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x > canvas.width + 10)  p.x = -10;
+        if (p.y < -10) p.y = canvas.height + 10;
+        if (p.y > canvas.height + 10) p.y = -10;
+      });
+
+      // Draw connecting lines
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 110) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(96,165,250,${0.07 * (1 - dist / 110)})`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+
+  /* ── 3. ANIMATED NUMBER COUNTER ──────────────────────────── */
+  function animateCounter(el, target, duration) {
+    duration = duration || 1200;
+    const start  = performance.now();
+    const isDecimal = target % 1 !== 0;
+    const prefix = el.dataset.prefix || '';
+    const suffix = el.dataset.suffix || '';
+
+    function update(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const value = target * eased;
+      el.textContent = prefix + (isDecimal ? value.toFixed(1) : Math.round(value)) + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  function initCounters() {
+    const els = document.querySelectorAll('.stat-number, .stat-info .stat-value, .orv-score .n, .rv-score .n');
+    if (!els.length) return;
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        obs.unobserve(e.target);
+        const raw = e.target.textContent.replace(/[^0-9.]/g, '');
+        const target = parseFloat(raw);
+        if (!isNaN(target) && target > 0) {
+          // Store prefix/suffix from original text
+          const text = e.target.textContent;
+          const pre  = text.match(/^[^0-9]*/)?.[0] || '';
+          const suf  = text.match(/[^0-9.]*$/)?.[0] || '';
+          e.target.dataset.prefix = pre;
+          e.target.dataset.suffix = suf;
+          animateCounter(e.target, target, 1000 + Math.random() * 400);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    els.forEach(el => obs.observe(el));
+  }
+
+
+  /* ── 4. 3D CARD TILT ─────────────────────────────────────── */
+  function initTilt(selector) {
+    const cards = document.querySelectorAll(selector);
+    if (!cards.length || 'ontouchstart' in window) return;
+
+    cards.forEach(card => {
+      card.classList.add('df-tilt');
+
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const rotX = ((y - cy) / cy) * -6;   // max ±6°
+        const rotY = ((x - cx) / cx) *  6;
+        card.style.transform =
+          `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.025)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  }
+
+
+  /* ── 5. SCROLL-REVEAL (generic) ──────────────────────────── */
+  function initScrollReveal() {
+    const els = document.querySelectorAll('.df-reveal');
+    if (!els.length) return;
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach((e, i) => {
+        if (!e.isIntersecting) return;
+        setTimeout(() => {
+          e.target.style.opacity = '1';
+          e.target.style.transform = 'none';
+          e.target.style.filter = 'none';
+        }, i * 60);
+        obs.unobserve(e.target);
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+
+    els.forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.filter = 'blur(2px)';
+      el.style.transition = 'opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1), filter 0.5s';
+      obs.observe(el);
+    });
+  }
+
+
+  /* ── 6. STAT CARD STAGGER ON TAB SWITCH ─────────────────── */
+  function staggerCards(container) {
+    if (!container) return;
+    const cards = container.querySelectorAll(
+      '.stat-card, .dorm-card, .property-card, .rec-card, .orv-pcard, .row-item'
+    );
+    cards.forEach((c, i) => {
+      c.style.opacity = '0';
+      c.style.transform = 'translateY(16px)';
+      c.style.transition = `opacity 0.4s cubic-bezier(0.16,1,0.3,1), transform 0.4s cubic-bezier(0.16,1,0.3,1)`;
+      setTimeout(() => {
+        c.style.opacity = '1';
+        c.style.transform = 'none';
+      }, 60 + i * 55);
+    });
+  }
+
+
+  /* ── 7. BUTTON RIPPLE ────────────────────────────────────── */
+  function initRipple() {
+    document.addEventListener('click', e => {
+      const btn = e.target.closest(
+        '.btn-find-dorm, .btn-primary, .btn-hero-primary, .btn-submit-booking, ' +
+        '.btn-modal-submit, .bsb-btn, .btn-add-property, .btn-approve, ' +
+        '.btn-send, .btn-submit'
+      );
+      if (!btn) return;
+
+      const rect   = btn.getBoundingClientRect();
+      const size   = Math.max(rect.width, rect.height) * 2;
+      const x      = e.clientX - rect.left - size / 2;
+      const y      = e.clientY - rect.top  - size / 2;
+      const ripple = document.createElement('span');
+
+      ripple.style.cssText = `
+        position:absolute;
+        left:${x}px; top:${y}px;
+        width:${size}px; height:${size}px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.28);
+        transform:scale(0);
+        animation: df-ripple 0.55s ease-out forwards;
+        pointer-events:none;
+        z-index:10;
+      `;
+
+      // Inject keyframes once
+      if (!document.getElementById('df-ripple-kf')) {
+        const s = document.createElement('style');
+        s.id = 'df-ripple-kf';
+        s.textContent = `@keyframes df-ripple { to { transform:scale(1); opacity:0; } }`;
+        document.head.appendChild(s);
+      }
+
+      const pos = getComputedStyle(btn).position;
+      if (pos === 'static') btn.style.position = 'relative';
+      btn.style.overflow = 'hidden';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  }
+
+
+  /* ── 8. PAGE TRANSITION OVERLAY ──────────────────────────── */
+  function initPageTransitions() {
+    // Create overlay
+    const overlay = document.createElement('div');
+    overlay.id = 'df-transition-overlay';
+    overlay.style.cssText = `
+      position:fixed; inset:0; z-index:99999;
+      background: linear-gradient(135deg, #080F20, #111B30);
+      pointer-events:none;
+      opacity:0;
+      transition: opacity 0.28s cubic-bezier(0.16,1,0.3,1);
+    `;
+    document.body.appendChild(overlay);
+
+    // On internal link clicks — flash out
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript') ||
+          a.target === '_blank' || e.ctrlKey || e.metaKey) return;
+
+      // Only for relative .html links
+      if (href.includes('.html') || href === '/') {
+        e.preventDefault();
+        overlay.style.opacity = '1';
+        setTimeout(() => { window.location.href = href; }, 260);
+      }
+    });
+
+    // Fade in on page load
+    overlay.style.opacity = '1';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        overlay.style.opacity = '0';
+      });
+    });
+  }
+
+
+  /* ── 9. NOTIFICATION PING (bell icon) ────────────────────── */
+  function upgradeNotifBells() {
+    document.querySelectorAll('.dfn-wrap').forEach(wrap => {
+      if (wrap.querySelector('.notif-ping')) return;
+      const ping = document.createElement('div');
+      ping.className = 'notif-ping';
+      wrap.style.position = 'relative';
+      wrap.appendChild(ping);
+    });
+  }
+
+
+  /* ── 10. DASHBOARD — AUTO TILT + STAGGER AFTER TAB SWITCH ── */
+  function hookTabSwitches() {
+    // Find all switchTab / similar tab-switching calls
+    const originalSwitchTab = window.switchTab;
+    if (typeof originalSwitchTab === 'function') {
+      window.switchTab = function(tabId) {
+        originalSwitchTab(tabId);
+        const tab = document.getElementById('tab-' + tabId);
+        if (tab) {
+          setTimeout(() => {
+            staggerCards(tab);
+            initTilt('.dorm-card, .property-card, .stat-card');
+            initCounters();
+          }, 50);
+        }
+      };
+    }
+  }
+
+
+  /* ── 11. SECTION HEADER UNDERLINE ANIMATE ───────────────── */
+  function initSectionUnderlines() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('df-underline-visible');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.4 });
+
+    document.querySelectorAll('.section-title-sm h2').forEach(el => obs.observe(el));
+  }
+
+
+  /* ── 12. TILT SECTION TITLES (landing page) ─────────────── */
+  function initHeroWordByWord() {
+    const h1 = document.querySelector('.hero h1');
+    if (!h1) return;
+    // Already has animation; just ensure accent word glows
+    const accent = h1.querySelector('.accent');
+    if (accent) {
+      accent.style.display = 'inline-block';
+    }
+  }
+
+
+  /* ── INIT ─────────────────────────────────────────────────── */
+  function init() {
+    // Cursor glow (non-touch only, non-dashboard)
+    initCursorGlow();
+
+    // Page transition
+    initPageTransitions();
+
+    // Button ripple
+    initRipple();
+
+    // Particle canvas (landing page & browse page only)
+    if (document.getElementById('df-particles')) {
+      initParticles('df-particles');
+    }
+
+    // 3D tilt on cards
+    setTimeout(() => {
+      initTilt('.dorm-card, .property-card, .stat-card, .why-card, .prop-card');
+    }, 400);
+
+    // Animated counters
+    setTimeout(initCounters, 300);
+
+    // Scroll reveal for items with .df-reveal
+    initScrollReveal();
+
+    // Section underlines
+    initSectionUnderlines();
+
+    // Hero
+    initHeroWordByWord();
+
+    // Notification ping
+    upgradeNotifBells();
+
+    // Stagger initial visible cards
+    setTimeout(() => {
+      const activeTab = document.querySelector('.tab-view.active');
+      if (activeTab) staggerCards(activeTab);
+
+      // Also stagger cards not in tabs
+      staggerCards(document.querySelector('.featured-grid'));
+      staggerCards(document.querySelector('.why-grid'));
+      staggerCards(document.querySelector('.dorms-grid'));
+      staggerCards(document.querySelector('.stats-grid'));
+    }, 100);
+
+    // Hook tab switches
+    setTimeout(hookTabSwitches, 500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+
+</script>

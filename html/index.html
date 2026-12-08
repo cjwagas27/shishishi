@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DormFinder — Find Your Perfect Dorm Near Campus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/premium.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <link rel="stylesheet" href="css/index.css"/>
+</head>
+<body>
+
+<!-- ══ NAVBAR ════════════════════════════════════════════════ -->
+<nav class="land-nav" id="land-nav">
+  <div class="container">
+    <a class="nav-brand" href="#hero">
+      <div class="nav-brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2L3 9v13h6v-7h6v7h6V9z"/></svg>
+      </div>
+      Dorm<span class="gold">Finder</span>
+    </a>
+
+    <div class="nav-center">
+      <a class="land-nav-link" href="browser.html">Browse Accommodations</a>
+      <a class="land-nav-link" href="#why">Why DormFinder</a>
+      <a class="land-nav-link" href="#map">Location</a>
+      <a class="land-nav-link" href="#contact">Contact</a>
+    </div>
+
+    <div class="nav-right" id="nav-right">
+      <a class="btn-nav-outline" href="signin.html">Sign In</a>
+      <a class="btn-nav-solid" href="signup.html">
+        Sign Up Free
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+    </div>
+
+    <button class="nav-hamburger" id="nav-hamburger" aria-label="Open menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Nav Drawer -->
+<div class="nav-drawer" id="nav-drawer">
+  <div class="nav-drawer-backdrop" id="drawer-backdrop"></div>
+  <div class="nav-drawer-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <span style="font-size:1.1rem;font-weight:800;color:#fff;letter-spacing:-0.03em">Dorm<span style="color:#FFC928">Finder</span></span>
+      <button id="drawer-close" style="width:32px;height:32px;border-radius:8px;border:1px solid rgba(203,213,225,0.15);background:transparent;color:rgba(203,213,225,0.7);display:flex;align-items:center;justify-content:center;cursor:pointer;" aria-label="Close menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <a class="drawer-link" href="browser.html">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Browse Accommodations
+    </a>
+    <a class="drawer-link" href="#why">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Why DormFinder
+    </a>
+    <a class="drawer-link" href="#map">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Location
+    </a>
+    <a class="drawer-link" href="#contact">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      Contact
+    </a>
+    <div class="drawer-divider"></div>
+    <a class="drawer-link" href="signin.html" style="color:#93C5FD;">Sign In</a>
+    <a href="signup.html" style="display:block;margin-top:4px;padding:12px 14px;background:#2563EB;color:#fff;border-radius:10px;font-size:0.9375rem;font-weight:700;text-decoration:none;text-align:center;">Sign Up Free</a>
+  </div>
+</div>
+
+<!-- ══ HERO (MAP BACKGROUND) ════════════════════════════════ -->
+<section class="hero" id="hero">
+  <canvas id="df-particles" aria-hidden="true"></canvas>
+  <div class="hero-bg">
+    <div id="heroMap" role="img" aria-label="Map of DormFinder listings in Minglanilla, Cebu"></div>
+  </div>
+  <div class="hero-glow"></div>
+
+  <!-- Property side panel -->
+  <aside class="dp" id="dormPanel" aria-label="Property details" aria-hidden="true">
+    <div class="dp-scroll" id="dpScroll"></div>
+    <div class="dp-toast" id="dpToast" role="status"></div>
+  </aside>
+
+  <div class="container hero-inner">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      Minglanilla, Cebu &mdash; Student Housing
+    </div>
+
+    <h1>
+      Find Your <span class="accent">Perfect Dorm</span><br/>
+      Near Campus.
+    </h1>
+
+    <p class="hero-sub">
+      Browse verified boarding houses and dormitories in Minglanilla. Filter by price, amenities, and location — then send a booking request in minutes.
+    </p>
+
+    <div class="hero-actions">
+      <a class="btn-hero-primary" href="browser.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Browse Accommodations
+      </a>
+      <a class="btn-hero-ghost" href="#why">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Why DormFinder
+      </a>
+    </div>
+
+    <div class="hero-trust">
+      <span class="trust-chip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Verified Listings
+      </span>
+      <span class="trust-chip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Direct Booking
+      </span>
+      <span class="trust-chip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Minglanilla Area
+      </span>
+      <span class="trust-chip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Owner-Managed
+      </span>
+    </div>
+  </div>
+
+  <button class="hero-restore" id="heroRestore" type="button" aria-label="Show hero content">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>
+    Show info
+  </button>
+</section>
+
+<!-- ══ FEATURED ACCOMMODATIONS ══════════════════════════════ -->
+<section class="featured-section" id="dorms">
+  <div class="container">
+    <div class="featured-header reveal">
+      <div>
+        <span class="eyebrow">Available Now</span>
+        <h2 class="section-title">Browse Accommodations</h2>
+        <p class="section-sub">Real listings from verified property owners in Minglanilla, Cebu.</p>
+      </div>
+      <a class="view-all-link" href="browser.html">
+        View all listings
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+    </div>
+
+    <div class="featured-grid" id="featured-grid">
+      <div class="featured-loading">
+        <div class="spin"></div>
+        Loading listings…
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ WHY DORMFINDER ═════════════════════════════════════════ -->
+<section class="why-section" id="why">
+  <div class="container">
+    <div class="why-header reveal">
+      <span class="eyebrow">Why DormFinder</span>
+      <h2 class="section-title">The smarter way to find student housing</h2>
+    </div>
+    <div class="why-grid">
+      <div class="why-card reveal">
+        <div class="why-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        </div>
+        <h3>Map-First Search</h3>
+        <p>Every listing is pinned on a live map of Minglanilla. See exactly how far each dorm is from your campus before you leave home.</p>
+      </div>
+      <div class="why-card reveal" style="transition-delay:0.1s">
+        <div class="why-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        </div>
+        <h3>Direct Booking Requests</h3>
+        <p>Message owners and submit booking requests entirely within the platform — no third party, no commission, no middleman.</p>
+      </div>
+      <div class="why-card reveal" style="transition-delay:0.2s">
+        <div class="why-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Admin-Vetted Listings</h3>
+        <p>Every property is reviewed and approved by an administrator before it goes public — so you only see real, verified accommodations.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MAP / LOCATION ════════════════════════════════════════ -->
+<section class="map-section" id="map">
+  <div class="container">
+    <div class="map-layout">
+      <div class="reveal">
+        <span class="eyebrow">Campus Proximity</span>
+        <h2 class="section-title">Find dorms near your school</h2>
+        <p class="section-sub" style="margin-bottom:28px">
+          All listed dormitories are located in Minglanilla, Cebu. Explore exact locations on the map and get directions to any property.
+        </p>
+
+        <div class="map-legend">
+          <div class="map-legend-item">
+            <div class="legend-dot" style="background:#2563EB"></div>
+            Available — open for booking
+          </div>
+          <div class="map-legend-item">
+            <div class="legend-dot" style="background:#FFC928"></div>
+            Reserved — currently held
+          </div>
+          <div class="map-legend-item">
+            <div class="legend-dot" style="background:#64748B"></div>
+            Taken — no vacancies
+          </div>
+        </div>
+
+        <div style="margin-top:32px">
+          <a class="btn btn-yellow btn-lg" href="browser.html">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            See All Locations
+          </a>
+        </div>
+      </div>
+
+      <div class="map-frame-wrap reveal" style="transition-delay:0.15s">
+        <div id="areaMap" role="img" aria-label="Map of DormFinder listings in Minglanilla"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CTA BANNER ════════════════════════════════════════════ -->
+<section class="cta-section">
+  <div class="cta-left">
+    <h2>Find your dorm today.</h2>
+    <p>Browse verified listings in Minglanilla and book directly with property owners — no middleman.</p>
+    <a class="btn-cta" href="browser.html">
+      Browse Accommodations
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </a>
+  </div>
+  <div class="cta-right">
+    <h2>Own a property?</h2>
+    <p>List your dormitory or boarding house and connect with student renters in Minglanilla.</p>
+    <a class="btn-cta" href="signup.html">
+      List Your Property
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </a>
+  </div>
+</section>
+
+<!-- ══ CONTACT ════════════════════════════════════════════════ -->
+<section class="contact-section" id="contact">
+  <div class="container">
+    <div class="contact-grid">
+      <div class="reveal">
+        <span class="eyebrow">Get In Touch</span>
+        <h2 class="section-title">Contact Us</h2>
+        <p class="section-sub" style="margin-bottom:36px">
+          Have questions about DormFinder? Want to list your property in Minglanilla? We'd love to hear from you.
+        </p>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div>
+            <div class="contact-info-label">Location</div>
+            <div class="contact-info-val">Minglanilla, Cebu, Philippines</div>
+          </div>
+        </div>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </div>
+          <div>
+            <div class="contact-info-label">Email</div>
+            <div class="contact-info-val">support@dormfinder.com</div>
+          </div>
+        </div>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.07 6.07l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.02z"/></svg>
+          </div>
+          <div>
+            <div class="contact-info-label">Phone</div>
+            <div class="contact-info-val">+63 900 000 0000</div>
+          </div>
+        </div>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div>
+            <div class="contact-info-label">Response Time</div>
+            <div class="contact-info-val">Within 24 hours</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="contact-form-wrap reveal" style="transition-delay:0.1s">
+        <h3>Send us a message</h3>
+
+        <div id="contact-form-body">
+          <div class="contact-form-row">
+            <div class="contact-fg">
+              <label class="df-label" for="c-name">Full Name</label>
+              <input class="df-input" type="text" id="c-name" maxlength="120" placeholder="Juan Dela Cruz" required/>
+            </div>
+            <div class="contact-fg">
+              <label class="df-label" for="c-email">Email</label>
+              <input class="df-input" type="email" id="c-email" maxlength="254" placeholder="you@email.com" required/>
+            </div>
+          </div>
+          <div class="contact-fg">
+            <label class="df-label" for="c-subject">Subject</label>
+            <input class="df-input" type="text" id="c-subject" maxlength="180" placeholder="e.g. Question about listing a property" required/>
+          </div>
+          <div class="contact-fg">
+            <label class="df-label" for="c-message">Message</label>
+            <textarea class="df-input" id="c-message" rows="4" maxlength="3000" style="resize:vertical;min-height:110px" placeholder="Tell us how we can help…" required></textarea>
+          </div>
+          <button class="btn-send" id="btn-send" onclick="sendContact()">
+            Send Message
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+          <div id="contact-error" role="alert" style="display:none;margin-top:12px;color:#fca5a5;font-size:.85rem"></div>
+        </div>
+
+        <div class="contact-success" id="contact-success">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+          <h4>Message received!</h4>
+          <p id="contact-success-text">Thanks for reaching out. We'll get back to you within 24 hours.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ════════════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2L3 9v13h6v-7h6v7h6V9z"/></svg>
+        </div>
+        <div class="footer-brand-name">Dorm<span class="gold">Finder</span></div>
+        <p class="footer-desc">A web-based dormitory search and management system helping students find verified accommodations near their campus in Minglanilla.</p>
+      </div>
+      <div>
+        <div class="footer-col-label">Quick Links</div>
+        <a class="footer-link" href="browser.html">Browse Accommodations</a>
+        <a class="footer-link" href="#why">Why DormFinder</a>
+        <a class="footer-link" href="#map">Location</a>
+        <a class="footer-link" href="#contact">Contact</a>
+      </div>
+      <div>
+        <div class="footer-col-label">For Users</div>
+        <a class="footer-link" href="signup.html">Create Account</a>
+        <a class="footer-link" href="signin.html">Sign In</a>
+        <a class="footer-link" href="signup.html">List a Property</a>
+      </div>
+      <div>
+        <div class="footer-col-label">Platform</div>
+        <span class="footer-link">Dormitory Search</span>
+        <span class="footer-link">Boarding Houses</span>
+        <span class="footer-link">Booking Requests</span>
+        <span class="footer-link">Owner Dashboard</span>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 DormFinder. All rights reserved.</div>
+      <div class="footer-scope">Capstone Project — Web-Based Dormitory Search &amp; Management System</div>
+    </div>
+  </div>
+</footer>
+
+<!-- ══ SCRIPTS ════════════════════════════════════════════════ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ── HERO MAP ──────────────────────────────────────────────── */
+(function initHeroMap() {
+  const DEFAULT_CENTER = [10.2475, 123.8000];
+  const map = L.map('heroMap', {
+    center: DEFAULT_CENTER,
+    zoom: 14,
+    zoomControl: false,
+    scrollWheelZoom: false,
+    attributionControl: true,
+    zoomSnap: 0.25,
+    zoomAnimation: true,
+    markerZoomAnimation: true,
+    inertia: true
+  });
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(map);
+
+  const pinIcon = L.divIcon({
+    className: '',
+    html: '<div class="df-pin"></div>',
+    iconSize: [28, 28],
+    iconAnchor: [14, 28],
+    popupAnchor: [0, -28]
+  });
+
+  /* ── Property side panel ─────────────────────────────── */
+  const PANEL_W = 384;
+  const panel    = document.getElementById('dormPanel');
+  const panelScroll = document.getElementById('dpScroll');
+  const toastEl  = document.getElementById('dpToast');
+  const FALLBACK_IMG = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=800&q=80';
+  let activeMarker = null;
+  let toastTimer   = null;
+
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => (
+    { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]
+  ));
+
+  const svg = (d, size=20) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+
+  const ICON = {
+    close:  svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',18),
+    photos: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',16),
+    dir:    svg('<polygon points="3 11 22 2 13 21 11 13 3 11"/>'),
+    msg:    svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+    map:    svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+    share:  svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>'),
+    pin:    svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+    door:   svg('<path d="M3 21h18"/><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><circle cx="15" cy="12" r="1"/>'),
+    user:   svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+    mail:   svg('<rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/>'),
+    cross:  svg('<circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/>'),
+    bed:    svg('<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M2 16h20"/><path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/>',18)
+  };
+
+  function showPanelToast(html) {
+    toastEl.innerHTML = html;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+  }
+
+  function renderPanel(p) {
+    const lat = parseFloat(p.lat), lon = parseFloat(p.lon);
+    const imgs  = (p.images && p.images.length) ? p.images : [p.image || FALLBACK_IMG];
+    const total = Math.max(parseInt(p.totalRooms) || 1, 1);
+    const avail = Math.min(Math.max(parseInt(p.availRooms) || 0, 0), total);
+    const slotsText = avail > 0 ? `${avail} slot${avail === 1 ? '' : 's'} left` : 'Fully booked';
+    const slotsCls  = avail === 0 ? 'none' : (avail <= 2 ? 'low' : 'avail');
+    const amenities = (p.amenities && p.amenities.length) ? p.amenities : [];
+    const priceOf   = a => { const v = p.amenityPrices ? Number(p.amenityPrices[a]) : 0; return v > 0 ? v : 0; };
+    const peso      = n => '₱' + Math.round(n).toLocaleString('en-PH');
+    const rentNum   = parseFloat(String(p.rawRent || p.rent || '0').replace(/[^0-9.]/g, '')) || 0;
+    const fees      = amenities.reduce((sum, a) => sum + priceOf(a), 0);
+    const ownerName = p.owner_name || 'Property Owner';
+
+    let rooms = '';
+    for (let i = 1; i <= total; i++) {
+      const ok = i <= avail;
+      rooms += `
+        <div class="dp-room ${ok ? '' : 'taken'}">
+          <div><b>Room ${100 + i}</b><small>${esc(p.rent)}/mo</small></div>
+          <span class="st ${ok ? 'ok' : 'no'}">• ${ok ? 'Available' : 'Taken'}</span>
+        </div>`;
+    }
+
+    panelScroll.innerHTML = `
+      <div class="dp-photo">
+        <img id="dpImg" src="${esc(imgs[0])}" alt="${esc(p.name)}">
+        <button class="dp-close" data-act="close" aria-label="Close">${ICON.close}</button>
+        <button class="dp-seephotos" data-act="photos">${ICON.photos} ${imgs.length > 1 ? `See photos (<span id="dpPhotoCount">1/${imgs.length}</span>)` : '1 photo'}</button>
+        <div class="dp-price"><b>${fees ? peso(rentNum + fees) : esc(p.rent)}</b><small>${fees ? 'per month total' : 'per month'}</small></div>
+      </div>
+
+      <div class="dp-head">
+        <h2 class="dp-name">${esc(p.name || 'Property')}</h2>
+        <div class="dp-meta">
+          <span>${Number(p.reviewCount) > 0 ? Number(p.rating).toFixed(1) : 'New'}</span>
+          <span class="dp-stars">${'★'.repeat(Math.round(Number(p.rating)||0))}${'☆'.repeat(5-Math.round(Number(p.rating)||0))}</span>
+          ${Number(p.reviewCount) > 0 ? `<span>(${p.reviewCount})</span>` : ''}
+          <span>• ${esc(p.type || 'Dormitory')}</span>
+        </div>
+        <span class="dp-slots ${slotsCls}">${slotsText}</span>
+      </div>
+
+      <div class="dp-tabs" role="tablist">
+        <button class="dp-tab active" data-tab="overview" role="tab">Overview</button>
+        <button class="dp-tab" data-tab="rooms" role="tab">Rooms</button>
+        <button class="dp-tab" data-tab="details" role="tab">Details</button>
+      </div>
+
+      <div class="dp-actions">
+        <button class="dp-act primary" data-act="directions"><span class="ic">${ICON.dir}</span>Directions</button>
+        <button class="dp-act" data-act="message"><span class="ic">${ICON.msg}</span>Message</button>
+        <button class="dp-act" data-act="openmap"><span class="ic">${ICON.map}</span>Open map</button>
+        <button class="dp-act" data-act="share"><span class="ic">${ICON.share}</span>Share</button>
+      </div>
+
+      <a class="dp-cta" href="browser.html?property=${encodeURIComponent(p.id)}">${ICON.bed} Check availability</a>
+
+      <div class="dp-pane active" data-pane="overview">
+        <div class="dp-row">${ICON.pin}<span>${esc(p.address || 'Minglanilla, Cebu')}</span></div>
+        ${fees ? `<div class="dp-row">${ICON.cross}<span><b>${peso(rentNum + fees)}/month total</b> <span style="color:#64748b">(${esc(p.rent)} rent + ${peso(fees)} amenities)</span></span></div>` : ''}
+        <div class="dp-row">${ICON.door}<span>${avail} of ${total} room${total===1?'':'s'} available</span></div>
+        <div class="dp-row">${ICON.user}<span>${esc(ownerName)} <span style="color:#64748b">· Property Owner</span></span></div>
+        ${p.owner_email ? `<div class="dp-row">${ICON.mail}<a href="mailto:${esc(p.owner_email)}">${esc(p.owner_email)}</a></div>` : ''}
+        ${isFinite(lat) && isFinite(lon) ? `<div class="dp-row">${ICON.cross}<span>${lat.toFixed(4)}, ${lon.toFixed(4)}</span></div>` : ''}
+      </div>
+
+      <div class="dp-pane" data-pane="rooms">
+        <div class="dp-label">Select a room to book</div>
+        ${rooms}
+      </div>
+
+      <div class="dp-pane" data-pane="details">
+        <div class="dp-label">About</div>
+        <div class="dp-text">${esc(p.desc || 'No description provided.')}</div>
+        <div class="dp-label">Amenities</div>
+        ${amenities.length
+          ? `<div class="dp-chips">${amenities.map(a => `<span class="dp-chip">✓ ${esc(a)}${priceOf(a)?`<span class="t paid">+${peso(priceOf(a))}/mo</span>`:'<span class="t free">Free</span>'}</span>`).join('')}</div>`
+          : '<div class="dp-text">No amenities listed.</div>'}
+        <div class="dp-label">House rules</div>
+        <div class="dp-rules">${esc(p.rules || 'No specific rules.')}</div>
+      </div>`;
+
+    panelScroll.scrollTop = 0;
+    panelScroll._photoIdx = 0;
+    panelScroll._imgs     = imgs;
+    panelScroll._prop     = p;
+  }
+
+  function openPanel(p, marker) {
+    renderPanel(p);
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+    if (activeMarker && activeMarker._icon) activeMarker._icon.firstChild.classList.remove('active');
+    activeMarker = marker;
+    if (marker._icon) marker._icon.firstChild.classList.add('active');
+    const z      = Math.max(map.getZoom(), 15);
+    const shift  = window.innerWidth > 700 ? PANEL_W / 2 : 0;
+    const target = map.unproject(map.project(marker.getLatLng(), z).subtract([shift, 0]), z);
+    map.flyTo(target, z, { duration: 0.7 });
+  }
+
+  function closePanel() {
+    panel.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+    if (activeMarker && activeMarker._icon) activeMarker._icon.firstChild.classList.remove('active');
+    activeMarker = null;
+  }
+
+  panel.addEventListener('click', e => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab) {
+      panel.querySelectorAll('.dp-tab').forEach(t => t.classList.toggle('active', t === tab));
+      panel.querySelectorAll('.dp-pane').forEach(el => el.classList.toggle('active', el.dataset.pane === tab.dataset.tab));
+      return;
+    }
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const p   = panelScroll._prop;
+    const lat = parseFloat(p.lat), lon = parseFloat(p.lon);
+
+    switch (btn.dataset.act) {
+      case 'close': closePanel(); break;
+      case 'photos': {
+        const imgs = panelScroll._imgs;
+        if (imgs.length < 2) break;
+        panelScroll._photoIdx = (panelScroll._photoIdx + 1) % imgs.length;
+        document.getElementById('dpImg').src = imgs[panelScroll._photoIdx];
+        document.getElementById('dpPhotoCount').textContent = `${panelScroll._photoIdx+1}/${imgs.length}`;
+        break;
+      }
+      case 'directions':
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`, '_blank', 'noopener');
+        break;
+      case 'openmap':
+        window.open(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`, '_blank', 'noopener');
+        break;
+      case 'message': {
+        const u = JSON.parse(localStorage.getItem('df_user') || 'null');
+        if (!u || !u.email) {
+          showPanelToast('Sign in as a student to message the owner. <a href="signin.html">Sign in</a>');
+        } else if (u.role === 'student') {
+          window.location.href = 'student-dashboard.html';
+        } else {
+          showPanelToast('Only students can message property owners.');
+        }
+        break;
+      }
+      case 'share': {
+        const url = `${location.origin}/browser.html?property=${encodeURIComponent(p.id)}`;
+        if (navigator.share) {
+          navigator.share({ title: p.name, url }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(url).then(() => showPanelToast('Link copied to clipboard'));
+        } else {
+          showPanelToast(esc(url));
+        }
+        break;
+      }
+    }
+  });
+
+  map.on('click', closePanel);
+
+  const heroEl = document.getElementById('hero');
+  map.on('click', () => heroEl.classList.add('focus-map'));
+  document.getElementById('heroRestore').addEventListener('click', () => heroEl.classList.remove('focus-map'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+
+  /* Load pins from API */
+  fetch('/api/properties')
+    .then(r => r.json())
+    .then(data => {
+      if (!data || !data.success) return;
+      const points = [];
+      data.properties.forEach(p => {
+        const lat = parseFloat(p.lat), lon = parseFloat(p.lon);
+        if (!isFinite(lat) || !isFinite(lon)) return;
+        const pinHtml = p.availability === 'taken'
+          ? '<div class="df-pin" style="background:#64748B"></div>'
+          : p.availability === 'reserved'
+            ? '<div class="df-pin" style="background:#FFC928"></div>'
+            : '<div class="df-pin"></div>';
+        const icon = L.divIcon({ className:'', html: pinHtml, iconSize:[28,28], iconAnchor:[14,28], popupAnchor:[0,-28] });
+        const marker = L.marker([lat, lon], { icon, title: p.name }).addTo(map);
+        marker.on('click', () => openPanel(p, marker));
+        points.push([lat, lon]);
+      });
+      if (points.length === 1) {
+        map.flyTo(points[0], 15, { duration: 1.2 });
+      } else if (points.length > 1) {
+        map.flyToBounds(points, { padding:[80,80], maxZoom:15, duration:1.2 });
+      }
+    })
+    .catch(err => console.error('Could not load hero pins:', err));
+})();
+
+/* ── FEATURED ACCOMMODATIONS ──────────────────────────────── */
+(function loadFeatured() {
+  const grid = document.getElementById('featured-grid');
+  if (!grid) return;
+
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+  const PLACEHOLDER = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='225' viewBox='0 0 400 225'%3E%3Crect width='400' height='225' fill='%230D1829'/%3E%3Cpath d='M200 70l-50 40v55h30v-30h40v30h30V110z' fill='%232563EB' opacity='.4'/%3E%3C/svg%3E`;
+
+  function availBadge(avail) {
+    if (avail === 'taken')    return `<span class="badge badge-gray">● Fully Booked</span>`;
+    if (avail === 'reserved') return `<span class="badge badge-yellow">● Reserved</span>`;
+    return `<span class="badge badge-green">● Available</span>`;
+  }
+
+  function stars(rating, count) {
+    if (!count) return '<span style="font-size:0.78rem;color:rgba(203,213,225,0.4)">No reviews yet</span>';
+    const full  = Math.round(rating);
+    const empty = 5 - full;
+    return `<span class="prop-card-stars">${'★'.repeat(full)}${'☆'.repeat(empty)}</span>
+            <span style="font-size:0.8rem;color:rgba(203,213,225,0.6)">${rating.toFixed(1)} (${count})</span>`;
+  }
+
+  fetch('/api/properties')
+    .then(r => r.json())
+    .then(data => {
+      if (!data || !data.success || !data.properties.length) {
+        grid.innerHTML = `
+          <div class="featured-empty">
+            <p>No listings are available right now. Check back soon.</p>
+            <a href="signup.html" class="btn btn-primary btn-sm">List your property</a>
+          </div>`;
+        return;
+      }
+
+      const list = data.properties.slice(0, 6);
+      grid.innerHTML = list.map(p => {
+        const imgSrc    = (p.images && p.images[0]) || p.image || PLACEHOLDER;
+        const amenities = (p.amenities || []).slice(0, 3);
+        const amenHtml  = amenities.map(a => `<span class="prop-card-amenity">${esc(a)}</span>`).join('');
+        const ratingHtml = stars(p.rating || 0, p.reviewCount || 0);
+
+        return `
+          <article class="prop-card">
+            <div class="prop-card-img">
+              <img src="${esc(imgSrc)}" alt="${esc(p.name)}" loading="lazy"
+                   onerror="this.src='${PLACEHOLDER}'"/>
+              <div class="prop-card-badges">
+                ${availBadge(p.availability || 'available')}
+                <span class="badge badge-blue">${esc(p.type || 'Dormitory')}</span>
+              </div>
+            </div>
+            <div class="prop-card-body">
+              <div class="prop-card-name">${esc(p.name)}</div>
+              <div class="prop-card-addr">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                ${esc(p.address || 'Minglanilla, Cebu')}
+              </div>
+              ${amenHtml ? `<div class="prop-card-amenities">${amenHtml}</div>` : ''}
+              <div class="prop-card-rating">${ratingHtml}</div>
+            </div>
+            <div class="prop-card-footer">
+              <div class="prop-card-price">
+                ${esc(p.rent || '—')}
+                <small>per month</small>
+              </div>
+              <a href="browser.html?property=${encodeURIComponent(p.id)}" class="btn btn-primary btn-sm">
+                View Details
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+          </article>`;
+      }).join('');
+    })
+    .catch(() => {
+      grid.innerHTML = `
+        <div class="featured-empty">
+          <p>Could not load listings. Make sure the server is running.</p>
+        </div>`;
+    });
+})();
+
+/* ── AREA MAP ──────────────────────────────────────────────── */
+(function initAreaMap() {
+  const el = document.getElementById('areaMap');
+  if (!el) return;
+
+  const map = L.map(el, {
+    center: [10.2475, 123.8000],
+    zoom: 14,
+    scrollWheelZoom: false,
+    zoomSnap: 0.25
+  });
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(map);
+
+  map.on('click', () => map.scrollWheelZoom.enable());
+
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g,
+    c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+  fetch('/api/properties')
+    .then(r => r.json())
+    .then(data => {
+      if (!data || !data.success) return;
+      const points = [];
+      data.properties.forEach(p => {
+        const lat = parseFloat(p.lat), lon = parseFloat(p.lon);
+        if (!isFinite(lat) || !isFinite(lon)) return;
+
+        const pinColor = p.availability === 'taken' ? '#64748B'
+                       : p.availability === 'reserved' ? '#FFC928'
+                       : '#2563EB';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="df-pin" style="background:${pinColor}"></div>`,
+          iconSize: [28,28], iconAnchor: [14,28], popupAnchor: [0,-28]
+        });
+
+        L.marker([lat, lon], { icon, title: p.name }).addTo(map).bindPopup(
+          `<div class="df-area-popup">
+             <strong>${esc(p.name)}</strong>
+             <span>${esc(p.address || '')}</span>
+             <span>${esc(p.rent || '')}${p.rent ? '/month' : ''}</span>
+             <a href="browser.html?property=${encodeURIComponent(p.id)}">View listing →</a>
+           </div>`);
+        points.push([lat, lon]);
+      });
+      if (points.length === 1) map.setView(points[0], 15);
+      else if (points.length > 1) map.fitBounds(points, { padding:[50,50], maxZoom:15 });
+    })
+    .catch(err => console.error('Could not load area pins:', err));
+})();
+
+/* ── NAVBAR SCROLL ─────────────────────────────────────────── */
+window.addEventListener('scroll', () => {
+  document.getElementById('land-nav').classList.toggle('scrolled', window.scrollY > 40);
+}, { passive: true });
+
+/* ── MOBILE NAV DRAWER ─────────────────────────────────────── */
+(function initDrawer() {
+  const hamburger = document.getElementById('nav-hamburger');
+  const drawer    = document.getElementById('nav-drawer');
+  const backdrop  = document.getElementById('drawer-backdrop');
+  const closeBtn  = document.getElementById('drawer-close');
+
+  function open()  { drawer.classList.add('open');  hamburger.setAttribute('aria-expanded','true'); }
+  function close() { drawer.classList.remove('open'); hamburger.setAttribute('aria-expanded','false'); }
+
+  hamburger.addEventListener('click', open);
+  closeBtn.addEventListener('click', close);
+  backdrop.addEventListener('click', close);
+
+  drawer.querySelectorAll('.drawer-link, a[href]').forEach(el => {
+    el.addEventListener('click', () => setTimeout(close, 100));
+  });
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+
+/* ── CONTACT FORM ──────────────────────────────────────────── */
+async function sendContact() {
+  const name    = document.getElementById('c-name').value.trim();
+  const email   = document.getElementById('c-email').value.trim();
+  const subject = document.getElementById('c-subject').value.trim();
+  const message = document.getElementById('c-message').value.trim();
+  const error = document.getElementById('contact-error');
+  if (!name || !email || !subject || message.length < 10) {
+    error.textContent = 'Please complete every field. Your message must be at least 10 characters.';
+    error.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('btn-send');
+  const account = JSON.parse(localStorage.getItem('df_user') || '{}');
+  const draft = window.dfContactDraftMeta || {};
+  error.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (account.token) headers.Authorization = 'Bearer ' + account.token;
+    const response = await fetch('/api/contact-messages', {
+      method: 'POST', headers,
+      body: JSON.stringify({ name, email, subject, message, requestType: draft.requestType || 'general', propertyId: draft.propertyId || null })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Your message could not be sent. Please try again.');
+    document.getElementById('contact-form-body').style.display = 'none';
+    document.getElementById('contact-success-text').textContent = draft.requestType === 'reactivation'
+      ? 'Your reactivation request was sent to the DormFinder administrator. You can check your owner dashboard for the listing status.'
+      : 'Thanks for reaching out. We’ll get back to you within 24 hours.';
+    document.getElementById('contact-success').style.display = 'block';
+    window.dfContactDraftMeta = null;
+  } catch (err) {
+    error.textContent = err.message || 'Could not connect to DormFinder. Please try again.';
+    error.style.display = 'block';
+    btn.disabled = false;
+    btn.innerHTML = 'Send Message <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+  }
+}
+
+(function prefillReactivationContact() {
+  const raw = sessionStorage.getItem('df_reactivation_contact_draft');
+  if (!raw) return;
+  try {
+    const draft = JSON.parse(raw);
+    if (draft.requestType !== 'reactivation') return;
+    window.dfContactDraftMeta = { requestType: 'reactivation', propertyId: Number(draft.propertyId) };
+    document.getElementById('c-name').value = draft.name || '';
+    document.getElementById('c-email').value = draft.email || '';
+    document.getElementById('c-subject').value = draft.subject || '';
+    document.getElementById('c-message').value = draft.message || '';
+    sessionStorage.removeItem('df_reactivation_contact_draft');
+    setTimeout(() => document.getElementById('contact').scrollIntoView({ behavior: 'smooth' }), 150);
+  } catch (err) {
+    sessionStorage.removeItem('df_reactivation_contact_draft');
+  }
+})();
+
+/* ── AUTHENTICATED NAV ─────────────────────────────────────── */
+(function applySessionNav() {
+  const u = JSON.parse(localStorage.getItem('df_user') || 'null');
+  if (!u || !u.name) return;
+
+  const dashRoutes = { student:'student-dashboard.html', owner:'owner-dashboard.html', admin:'admin-dashboard.html' };
+  const dest      = dashRoutes[u.role] || 'student-dashboard.html';
+  const initials  = u.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const firstName = u.name.split(' ')[0];
+
+  const navRight = document.getElementById('nav-right');
+  if (navRight) {
+    navRight.innerHTML = `
+      <div style="width:32px;height:32px;border-radius:50%;background:#2563EB;
+                  color:#fff;font-weight:700;font-size:0.75rem;display:flex;
+                  align-items:center;justify-content:center;flex-shrink:0">${initials}</div>
+      <span style="color:rgba(255,255,255,0.85);font-weight:600;font-size:0.875rem">${firstName}</span>
+      <a class="btn-nav-solid" href="${dest}">
+        Dashboard
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </a>`;
+  }
+})();
+
+/* ── SCROLL REVEAL ─────────────────────────────────────────── */
+(function initReveal() {
+  const els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(el => el.classList.add('visible'));
+    return;
+  }
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(el => obs.observe(el));
+})();
+
+</script>
+<script>
+/**
+ * ╔══════════════════════════════════════════════════════════╗
+ * ║   DormFinder — PREMIUM EFFECTS ENGINE                   ║
+ * ║   Particles · 3D Tilt · Animated Counters               ║
+ * ║   Cursor Glow · Page Transitions · Number Roll           ║
+ * ╚══════════════════════════════════════════════════════════╝
+ */
+
+(function DormFinderPremium() {
+  'use strict';
+
+  /* ── 1. CURSOR GLOW ───────────────────────────────────────── */
+  function initCursorGlow() {
+    // Only on non-touch devices
+    if ('ontouchstart' in window) return;
+    const glow = document.createElement('div');
+    glow.id = 'df-cursor-glow';
+    document.body.appendChild(glow);
+
+    let mx = -999, my = -999;
+    let cx = -999, cy = -999;
+    let raf;
+
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    document.addEventListener('mouseleave', () => { glow.style.opacity = '0'; });
+    document.addEventListener('mouseenter', () => { glow.style.opacity = '1'; });
+
+    function loop() {
+      cx += (mx - cx) * 0.1;
+      cy += (my - cy) * 0.1;
+      glow.style.left = cx + 'px';
+      glow.style.top  = cy + 'px';
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+
+  /* ── 2. PARTICLE CANVAS ───────────────────────────────────── */
+  function initParticles(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const count = window.innerWidth < 768 ? 36 : 72;
+    const particles = Array.from({ length: count }, () => createParticle(canvas));
+
+    function createParticle(canvas) {
+      return {
+        x:    Math.random() * canvas.width,
+        y:    Math.random() * canvas.height,
+        r:    Math.random() * 1.8 + 0.4,
+        vx:   (Math.random() - 0.5) * 0.35,
+        vy:   (Math.random() - 0.5) * 0.35,
+        alpha: Math.random() * 0.5 + 0.1,
+        hue:  Math.random() > 0.6 ? 220 : 43  // blue or gold
+      };
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.hue === 43
+          ? `rgba(255,201,40,${p.alpha})`
+          : `rgba(96,165,250,${p.alpha})`;
+        ctx.fill();
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x > canvas.width + 10)  p.x = -10;
+        if (p.y < -10) p.y = canvas.height + 10;
+        if (p.y > canvas.height + 10) p.y = -10;
+      });
+
+      // Draw connecting lines
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 110) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(96,165,250,${0.07 * (1 - dist / 110)})`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+
+  /* ── 3. ANIMATED NUMBER COUNTER ──────────────────────────── */
+  function animateCounter(el, target, duration) {
+    duration = duration || 1200;
+    const start  = performance.now();
+    const isDecimal = target % 1 !== 0;
+    const prefix = el.dataset.prefix || '';
+    const suffix = el.dataset.suffix || '';
+
+    function update(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const value = target * eased;
+      el.textContent = prefix + (isDecimal ? value.toFixed(1) : Math.round(value)) + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  function initCounters() {
+    const els = document.querySelectorAll('.stat-number, .stat-info .stat-value, .orv-score .n, .rv-score .n');
+    if (!els.length) return;
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        obs.unobserve(e.target);
+        const raw = e.target.textContent.replace(/[^0-9.]/g, '');
+        const target = parseFloat(raw);
+        if (!isNaN(target) && target > 0) {
+          // Store prefix/suffix from original text
+          const text = e.target.textContent;
+          const pre  = text.match(/^[^0-9]*/)?.[0] || '';
+          const suf  = text.match(/[^0-9.]*$/)?.[0] || '';
+          e.target.dataset.prefix = pre;
+          e.target.dataset.suffix = suf;
+          animateCounter(e.target, target, 1000 + Math.random() * 400);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    els.forEach(el => obs.observe(el));
+  }
+
+
+  /* ── 4. 3D CARD TILT ─────────────────────────────────────── */
+  function initTilt(selector) {
+    const cards = document.querySelectorAll(selector);
+    if (!cards.length || 'ontouchstart' in window) return;
+
+    cards.forEach(card => {
+      card.classList.add('df-tilt');
+
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const rotX = ((y - cy) / cy) * -6;   // max ±6°
+        const rotY = ((x - cx) / cx) *  6;
+        card.style.transform =
+          `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.025)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  }
+
+
+  /* ── 5. SCROLL-REVEAL (generic) ──────────────────────────── */
+  function initScrollReveal() {
+    const els = document.querySelectorAll('.df-reveal');
+    if (!els.length) return;
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach((e, i) => {
+        if (!e.isIntersecting) return;
+        setTimeout(() => {
+          e.target.style.opacity = '1';
+          e.target.style.transform = 'none';
+          e.target.style.filter = 'none';
+        }, i * 60);
+        obs.unobserve(e.target);
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+
+    els.forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.filter = 'blur(2px)';
+      el.style.transition = 'opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1), filter 0.5s';
+      obs.observe(el);
+    });
+  }
+
+
+  /* ── 6. STAT CARD STAGGER ON TAB SWITCH ─────────────────── */
+  function staggerCards(container) {
+    if (!container) return;
+    const cards = container.querySelectorAll(
+      '.stat-card, .dorm-card, .property-card, .rec-card, .orv-pcard, .row-item'
+    );
+    cards.forEach((c, i) => {
+      c.style.opacity = '0';
+      c.style.transform = 'translateY(16px)';
+      c.style.transition = `opacity 0.4s cubic-bezier(0.16,1,0.3,1), transform 0.4s cubic-bezier(0.16,1,0.3,1)`;
+      setTimeout(() => {
+        c.style.opacity = '1';
+        c.style.transform = 'none';
+      }, 60 + i * 55);
+    });
+  }
+
+
+  /* ── 7. BUTTON RIPPLE ────────────────────────────────────── */
+  function initRipple() {
+    document.addEventListener('click', e => {
+      const btn = e.target.closest(
+        '.btn-find-dorm, .btn-primary, .btn-hero-primary, .btn-submit-booking, ' +
+        '.btn-modal-submit, .bsb-btn, .btn-add-property, .btn-approve, ' +
+        '.btn-send, .btn-submit'
+      );
+      if (!btn) return;
+
+      const rect   = btn.getBoundingClientRect();
+      const size   = Math.max(rect.width, rect.height) * 2;
+      const x      = e.clientX - rect.left - size / 2;
+      const y      = e.clientY - rect.top  - size / 2;
+      const ripple = document.createElement('span');
+
+      ripple.style.cssText = `
+        position:absolute;
+        left:${x}px; top:${y}px;
+        width:${size}px; height:${size}px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.28);
+        transform:scale(0);
+        animation: df-ripple 0.55s ease-out forwards;
+        pointer-events:none;
+        z-index:10;
+      `;
+
+      // Inject keyframes once
+      if (!document.getElementById('df-ripple-kf')) {
+        const s = document.createElement('style');
+        s.id = 'df-ripple-kf';
+        s.textContent = `@keyframes df-ripple { to { transform:scale(1); opacity:0; } }`;
+        document.head.appendChild(s);
+      }
+
+      const pos = getComputedStyle(btn).position;
+      if (pos === 'static') btn.style.position = 'relative';
+      btn.style.overflow = 'hidden';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  }
+
+
+  /* ── 8. PAGE TRANSITION OVERLAY ──────────────────────────── */
+  function initPageTransitions() {
+    // Create overlay
+    const overlay = document.createElement('div');
+    overlay.id = 'df-transition-overlay';
+    overlay.style.cssText = `
+      position:fixed; inset:0; z-index:99999;
+      background: linear-gradient(135deg, #080F20, #111B30);
+      pointer-events:none;
+      opacity:0;
+      transition: opacity 0.28s cubic-bezier(0.16,1,0.3,1);
+    `;
+    document.body.appendChild(overlay);
+
+    // On internal link clicks — flash out
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript') ||
+          a.target === '_blank' || e.ctrlKey || e.metaKey) return;
+
+      // Only for relative .html links
+      if (href.includes('.html') || href === '/') {
+        e.preventDefault();
+        overlay.style.opacity = '1';
+        setTimeout(() => { window.location.href = href; }, 260);
+      }
+    });
+
+    // Fade in on page load
+    overlay.style.opacity = '1';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        overlay.style.opacity = '0';
+      });
+    });
+  }
+
+
+  /* ── 9. NOTIFICATION PING (bell icon) ────────────────────── */
+  function upgradeNotifBells() {
+    document.querySelectorAll('.dfn-wrap').forEach(wrap => {
+      if (wrap.querySelector('.notif-ping')) return;
+      const ping = document.createElement('div');
+      ping.className = 'notif-ping';
+      wrap.style.position = 'relative';
+      wrap.appendChild(ping);
+    });
+  }
+
+
+  /* ── 10. DASHBOARD — AUTO TILT + STAGGER AFTER TAB SWITCH ── */
+  function hookTabSwitches() {
+    // Find all switchTab / similar tab-switching calls
+    const originalSwitchTab = window.switchTab;
+    if (typeof originalSwitchTab === 'function') {
+      window.switchTab = function(tabId) {
+        originalSwitchTab(tabId);
+        const tab = document.getElementById('tab-' + tabId);
+        if (tab) {
+          setTimeout(() => {
+            staggerCards(tab);
+            initTilt('.dorm-card, .property-card, .stat-card');
+            initCounters();
+          }, 50);
+        }
+      };
+    }
+  }
+
+
+  /* ── 11. SECTION HEADER UNDERLINE ANIMATE ───────────────── */
+  function initSectionUnderlines() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('df-underline-visible');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.4 });
+
+    document.querySelectorAll('.section-title-sm h2').forEach(el => obs.observe(el));
+  }
+
+
+  /* ── 12. TILT SECTION TITLES (landing page) ─────────────── */
+  function initHeroWordByWord() {
+    const h1 = document.querySelector('.hero h1');
+    if (!h1) return;
+    // Already has animation; just ensure accent word glows
+    const accent = h1.querySelector('.accent');
+    if (accent) {
+      accent.style.display = 'inline-block';
+    }
+  }
+
+
+  /* ── INIT ─────────────────────────────────────────────────── */
+  function init() {
+    // Cursor glow (non-touch only, non-dashboard)
+    initCursorGlow();
+
+    // Page transition
+    initPageTransitions();
+
+    // Button ripple
+    initRipple();
+
+    // Particle canvas (landing page & browse page only)
+    if (document.getElementById('df-particles')) {
+      initParticles('df-particles');
+    }
+
+    // 3D tilt on cards
+    setTimeout(() => {
+      initTilt('.dorm-card, .property-card, .stat-card, .why-card, .prop-card');
+    }, 400);
+
+    // Animated counters
+    setTimeout(initCounters, 300);
+
+    // Scroll reveal for items with .df-reveal
+    initScrollReveal();
+
+    // Section underlines
+    initSectionUnderlines();
+
+    // Hero
+    initHeroWordByWord();
+
+    // Notification ping
+    upgradeNotifBells();
+
+    // Stagger initial visible cards
+    setTimeout(() => {
+      const activeTab = document.querySelector('.tab-view.active');
+      if (activeTab) staggerCards(activeTab);
+
+      // Also stagger cards not in tabs
+      staggerCards(document.querySelector('.featured-grid'));
+      staggerCards(document.querySelector('.why-grid'));
+      staggerCards(document.querySelector('.dorms-grid'));
+      staggerCards(document.querySelector('.stats-grid'));
+    }, 100);
+
+    // Hook tab switches
+    setTimeout(hookTabSwitches, 500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — DormFinder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="css/premium.css"/>
+
+  <link rel="stylesheet" href="css/admin-dashboard.css"/>
+</head>
+<body>
+
+<!-- ══ PREMIUM GLOBAL LAYER ═══════════════════════════════════ -->
+
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <a href="index.html" class="brand">
+        <div class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2L3 9v13h6v-7h6v7h6V9z"/></svg>
+        </div>
+        DormFinder
+      </a>
+
+      <div class="sidebar-section-title">Administrator</div>
+      <ul class="sidebar-nav">
+        <li>
+          <button class="nav-item active" data-tab="overview" onclick="switchTab('overview')">
+            <span><i class="fa-solid fa-grid-2"></i> Overview</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="listings" onclick="switchTab('listings')">
+            <span><i class="fa-solid fa-house-circle-check"></i> Listing Approvals</span>
+            <span class="badge warn" id="badge-pending">0</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="deactivated" onclick="switchTab('deactivated')">
+            <span><i class="fa-solid fa-house-circle-xmark"></i> Deactivated Properties</span>
+            <span class="badge warn" id="badge-deactivated">0</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="contact-messages" onclick="switchTab('contact-messages')">
+            <span><i class="fa-regular fa-envelope"></i> Contact Messages</span>
+            <span class="badge warn" id="badge-contact-messages">0</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="users" onclick="switchTab('users')">
+            <span><i class="fa-solid fa-users"></i> Users</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="bookings" onclick="switchTab('bookings')">
+            <span><i class="fa-regular fa-calendar-days"></i> Bookings</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="transactions" onclick="switchTab('transactions')">
+            <span><i class="fa-solid fa-peso-sign"></i> Transactions</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" data-tab="reports" onclick="switchTab('reports')">
+            <span><i class="fa-regular fa-flag"></i> Reports</span>
+            <span class="badge warn" id="badge-reports">0</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-bottom-nav">
+      <a class="nav-item" href="#" onclick="handleLogout(event)" style="color: #f87171; text-decoration: none;">
+        <span><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-right">
+        <div class="dfn-wrap"><button type="button" class="icon-btn" id="dfnBell" aria-label="Notifications"><i class="fa-regular fa-bell"></i></button></div>
+        <div class="icon-btn" title="Refresh data" onclick="loadAll(true)"><i class="fa-solid fa-rotate"></i></div>
+        <div class="user-profile-display">
+          <div class="user-meta">
+            <div class="owner-name" id="nav-username">Admin</div>
+            <div class="owner-role">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="dashboard-body">
+
+      <!-- OVERVIEW -->
+      <div id="tab-overview" class="tab-view active">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Platform administration</p>
+            <h1>Welcome back, <span id="greet-name">Admin</span></h1>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card" role="button" tabindex="0" onclick="openAdminSummary('pending')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminSummary('pending')}">
+            <div class="stat-icon-box yellow"><i class="fa-regular fa-clock"></i></div>
+            <div class="stat-info"><div class="stat-value" id="stat-pending">0</div><div class="stat-label">Awaiting Approval</div></div>
+          </div>
+          <div class="stat-card" role="button" tabindex="0" onclick="openAdminSummary('approved')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminSummary('approved')}">
+            <div class="stat-icon-box green"><i class="fa-solid fa-house-circle-check"></i></div>
+            <div class="stat-info"><div class="stat-value" id="stat-approved">0</div><div class="stat-label">Approved Listings</div></div>
+          </div>
+          <div class="stat-card" role="button" tabindex="0" onclick="openAdminSummary('users')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminSummary('users')}">
+            <div class="stat-icon-box"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-info"><div class="stat-value" id="stat-users">0</div><div class="stat-label">Total Users</div></div>
+          </div>
+          <div class="stat-card" role="button" tabindex="0" onclick="openAdminSummary('bookings')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminSummary('bookings')}">
+            <div class="stat-icon-box"><i class="fa-regular fa-calendar-days"></i></div>
+            <div class="stat-info"><div class="stat-value" id="stat-bookings">0</div><div class="stat-label">Total Bookings</div></div>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+          <div class="panel">
+            <div class="section-header-flex">
+              <div class="section-title-sm"><h2>Listings awaiting approval</h2><p>Newest submissions from property owners</p></div>
+              <button class="view-all-link" onclick="switchTab('listings')">View all</button>
+            </div>
+            <div id="overview-pending"></div>
+          </div>
+          <div class="panel">
+            <div class="section-header-flex">
+              <div class="section-title-sm"><h2>Recent bookings</h2><p>Latest student requests</p></div>
+              <button class="view-all-link" onclick="switchTab('bookings')">View all</button>
+            </div>
+            <div id="overview-bookings"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTING APPROVALS -->
+      <div id="tab-listings" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Verify property owners' submissions</p>
+            <h1>Listing Approvals</h1>
+          </div>
+          <button onclick="adminBackfillBarangays()" id="backfillBarangayBtn" style="display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#334155;font:700 0.82rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;" title="Reverse-geocode existing properties that have no barangay set">
+            <i class="fa-solid fa-location-crosshairs"></i> Fix Barangays
+          </button>
+        </div>
+        <div class="filter-bar">
+          <div class="seg" id="listing-filter">
+            <button data-f="pending" class="active" onclick="setListingFilter('pending')">Pending<span class="count" id="c-pending">0</span></button>
+            <button data-f="approved" onclick="setListingFilter('approved')">Approved<span class="count" id="c-approved">0</span></button>
+            <button data-f="rejected" onclick="setListingFilter('rejected')">Rejected<span class="count" id="c-rejected">0</span></button>
+            <button data-f="archived" onclick="setListingFilter('archived')">Archived<span class="count" id="c-archived">0</span></button>
+            <button data-f="all" onclick="setListingFilter('all')">All<span class="count" id="c-all">0</span></button>
+          </div>
+          <input type="text" class="search-input" id="listing-search" placeholder="Search by property or owner…" oninput="renderListings()"/>
+        </div>
+        <div class="properties-grid" id="listings-grid"></div>
+      </div>
+
+      <!-- DEACTIVATED PROPERTIES -->
+      <div id="tab-deactivated" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Listings hidden from student browsing and booking</p>
+            <h1>Deactivated Properties</h1>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" class="search-input" id="deactivated-search" placeholder="Search property, owner, or reason…" oninput="renderDeactivatedProperties()"/>
+        </div>
+        <div class="properties-grid" id="deactivated-grid"></div>
+      </div>
+
+      <!-- USERS -->
+      <div id="tab-users" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Student and owner accounts</p>
+            <h1>Users</h1>
+          </div>
+        </div>
+        <div class="stats-grid user-stats">
+          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('all')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('all')}"><div class="stat-icon-box"><i class="fa-solid fa-users"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-total">—</div><div class="stat-label">Total Users</div></div></div>
+          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('student')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('student')}"><div class="stat-icon-box green"><i class="fa-solid fa-graduation-cap"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-students">—</div><div class="stat-label">Students</div></div></div>
+          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('owner')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('owner')}"><div class="stat-icon-box yellow"><i class="fa-solid fa-building-user"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-owners">—</div><div class="stat-label">Property Owners</div></div></div>
+          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('suspended')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('suspended')}"><div class="stat-icon-box red"><i class="fa-solid fa-user-lock"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-suspended">—</div><div class="stat-label">Suspended Accounts</div></div></div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" class="search-input" id="user-search" placeholder="Search by name or email…" oninput="userPage=1;renderUsers()"/>
+          <select class="select-input" id="user-role" onchange="userPage=1;renderUsers()">
+            <option value="">All roles</option><option value="student">Student</option><option value="owner">Owner</option><option value="admin">Admin</option>
+          </select>
+          <select class="select-input" id="user-status" onchange="userPage=1;renderUsers()"><option value="all" selected>All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select>
+        </div>
+        <div class="table-card"><div class="table-wrap">
+          <table>
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Contact</th><th>Listings / account</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div><div class="user-pagination"><span id="user-page-label"></span><button class="btn btn-ghost" id="user-prev" onclick="changeUserPage(-1)">Previous</button><button class="btn btn-ghost" id="user-next" onclick="changeUserPage(1)">Next</button></div></div>
+      </div>
+
+      <!-- BOOKINGS -->
+      <div id="tab-bookings" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>All booking requests across DormFinder</p>
+            <h1>Bookings</h1>
+          </div>
+        </div>
+        <div class="table-card"><div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Property</th><th>Room</th><th>Move-in</th><th>Monthly</th><th>Status</th></tr></thead>
+            <tbody id="bookings-tbody"></tbody>
+          </table>
+        </div></div>
+      </div>
+
+      <!-- TRANSACTIONS (commission earnings) -->
+      <div id="tab-transactions" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Monthly GCash 3% commission · simulated payment prototype</p>
+            <h1>Transactions</h1>
+          </div>
+          <div class="tx-actions">
+            <button class="btn btn-ghost" onclick="openBulkCommissionStatus()"><i class="fa-solid fa-list-check"></i> Manage older records</button>
+            <button class="btn btn-ghost" onclick="exportTransactions()"><i class="fa-solid fa-download"></i> Export CSV</button>
+          </div>
+        </div>
+        <div class="stats-grid cols-4">
+          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+            <div class="stat-icon-box green"><i class="fa-solid fa-peso-sign"></i></div>
+            <div class="stat-info"><div class="stat-value" id="tx-total">₱0</div><div class="stat-label">Total commission earned</div></div>
+          </div>
+          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+            <div class="stat-icon-box"><i class="fa-regular fa-calendar"></i></div>
+            <div class="stat-info"><div class="stat-value" id="tx-month">₱0</div><div class="stat-label">Earned this month</div></div>
+          </div>
+          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+            <div class="stat-icon-box green"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-info"><div class="stat-value" id="tx-paid">0</div><div class="stat-label">Paid commissions</div></div>
+          </div>
+          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+            <div class="stat-icon-box yellow"><i class="fa-regular fa-clock"></i></div>
+            <div class="stat-info"><div class="stat-value" id="tx-unpaid">0</div><div class="stat-label">Waiting for payment</div></div>
+          </div>
+        </div>
+        <div class="method-line" id="tx-methods"></div>
+        <h2 style="font-size:1.05rem;font-weight:800;color:#0f172a;margin:1rem 0 .5rem">Monthly payment records</h2>
+        <p class="method-line">Owner payments are simulated. No GCash transfer or automatic charge occurs.</p>
+        <div class="table-card" id="monthlyPaymentTableCard"><div class="table-wrap">
+          <table>
+            <thead><tr><th>Billing month</th><th>Owner</th><th>Property</th><th>Monthly room rent</th><th>Commission · 3%</th><th>Linked GCash</th><th>Status</th><th>Payment date</th></tr></thead>
+            <tbody id="monthly-tx-tbody"></tbody>
+          </table>
+        </div></div>
+        <h2 style="font-size:1.05rem;font-weight:800;color:#0f172a;margin:1.5rem 0 .5rem">Earlier listing-level commission records</h2>
+        <div class="filter-bar">
+          <div class="seg" id="tx-filter">
+            <button data-f="all" class="active" onclick="setTxFilter('all')">All</button>
+            <button data-f="paid" onclick="setTxFilter('paid')">Paid</button>
+            <button data-f="unpaid" onclick="setTxFilter('unpaid')">Unpaid</button>
+          </div>
+          <input type="text" class="search-input" id="tx-search" placeholder="Search by owner or property…" oninput="renderTransactions()"/>
+        </div>
+        <div class="table-card"><div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Owner</th><th>Property</th><th>Total monthly room rent</th><th>Commission</th><th>Method</th><th>Transaction reference</th><th>Status</th><th></th></tr></thead>
+            <tbody id="tx-tbody"></tbody>
+          </table>
+        </div></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="tab-reports" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Reports from students about properties and owners</p>
+            <h1>Reports</h1>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="seg" id="report-filter">
+            <button data-f="open" class="active" onclick="setReportFilter('open')">Open<span class="count" id="c-rep-open">0</span></button>
+            <button data-f="resolved" onclick="setReportFilter('resolved')">Resolved<span class="count" id="c-rep-resolved">0</span></button>
+            <button data-f="all" onclick="setReportFilter('all')">All<span class="count" id="c-rep-all">0</span></button>
+          </div>
+        </div>
+        <div class="report-list" id="report-list"></div>
+      </div>
+
+      <!-- CONTACT MESSAGES -->
+      <div id="tab-contact-messages" class="tab-view">
+        <div class="dash-header-row">
+          <div class="dash-title-area">
+            <p>Messages sent through the public Contact Us form</p>
+            <h1>Contact Messages</h1>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="seg" id="contact-message-filter">
+            <button data-f="open" class="active" onclick="setContactMessageFilter('open')">Open<span class="count" id="c-contact-open">0</span></button>
+            <button data-f="resolved" onclick="setContactMessageFilter('resolved')">Resolved<span class="count" id="c-contact-resolved">0</span></button>
+            <button data-f="all" onclick="setContactMessageFilter('all')">All<span class="count" id="c-contact-all">0</span></button>
+          </div>
+          <input type="text" class="search-input" id="contact-message-search" placeholder="Search name, email, or subject…" oninput="renderContactMessages()"/>
+        </div>
+        <div class="report-list" id="contact-message-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- REVIEW MODAL -->
+  <div class="doc-viewer" id="docViewer" onclick="if (event.target === this || event.target.id === 'docViewerBody') closeDocViewer()">
+    <div class="doc-viewer-bar">
+      <div class="doc-viewer-title" id="docViewerTitle"></div>
+      <button class="doc-viewer-close" onclick="closeDocViewer()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="doc-viewer-body" id="docViewerBody"></div>
+  </div>
+
+  <div class="modal-backdrop" id="reviewModal">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <div>
+          <h3 id="rvName">Listing</h3>
+          <div class="modal-sub" id="rvSub"></div>
+        </div>
+        <button class="modal-close-btn" onclick="closeReview()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="rv-gallery">
+        <div class="rv-main" id="rvMain"></div>
+        <div class="rv-thumbs" id="rvThumbs"></div>
+      </div>
+
+      <div class="rv-facts" id="rvFacts"></div>
+
+      <div class="rv-section-title">Ownership documents · commission after approval</div>
+      <div class="rv-verify" id="rvVerify"><div class="rv-legacy">Loading...</div></div>
+
+      <div class="rv-section-title">Description</div>
+      <div class="rv-text" id="rvDesc"></div>
+
+      <div class="rv-section-title">House rules</div>
+      <div class="rv-text" id="rvRules"></div>
+
+      <div class="rv-section-title">Amenities</div>
+      <div class="rv-chips" id="rvAmenities"></div>
+
+      <div class="rv-section-title">Pinned location</div>
+      <div class="rv-map" id="rvMap"></div>
+
+      <div class="rv-prev-note" id="rvPrevNote" style="display:none"></div>
+
+      <div class="rv-prev-note" id="rvReportContext" style="display:none"></div>
+      <div class="rv-prev-note" id="rvAdminDisabledNote" style="display:none"></div>
+
+      <div class="rv-note-box" id="rvDeactivateReasonBox">
+        <label for="rvDeactivateReason">Deactivation reason (shown to the owner)</label>
+        <textarea id="rvDeactivateReason" maxlength="1200" placeholder="Explain what needs to be corrected before this property can be reactivated."></textarea>
+      </div>
+
+      <div class="rv-note-box" id="rvNoteBox">
+        <label for="rvNote">Reason (shown to the owner if you reject)</label>
+        <textarea id="rvNote" placeholder="e.g. Photos are unclear, please upload photos of the actual rooms."></textarea>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button class="btn btn-ghost" onclick="closeReview()">Close</button>
+        <button class="btn btn-reject" id="rvDeactivateBtn" onclick="toggleReviewedListingState()"><i class="fa-solid fa-ban"></i> Deactivate property</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-reject" id="rvRejectBtn" onclick="submitReview('rejected')"><i class="fa-solid fa-xmark"></i> Reject</button>
+          <button class="btn btn-approve" id="rvApproveBtn" onclick="submitReview('approved')"><i class="fa-solid fa-check"></i> Approve</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-receipt-overlay" id="adminReceiptOverlay" onclick="if(event.target===this)closeAdminReceipt()" aria-hidden="true">
+    <section class="admin-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="adminReceiptTitle">
+      <div id="adminReceiptContent"></div>
+      <div class="admin-receipt-actions"><button type="button" onclick="closeAdminReceipt()">Close</button><button type="button" class="primary" onclick="printAdminReceipt()"><i class="fa-solid fa-print"></i> Print receipt</button></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="userModal" onclick="if(event.target===this)closeUserModal()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="userModalTitle" style="max-width:680px">
+      <div class="modal-header-row"><div><h3 id="userModalTitle">User account</h3><div class="modal-sub" id="userModalSub"></div></div><button class="modal-close-btn" onclick="closeUserModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="user-modal-body" id="userModalBody"></div>
+      <div class="modal-footer-actions"><button class="btn btn-ghost" onclick="closeUserModal()">Cancel</button><div class="modal-footer-right" id="userModalActions"></div></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="listingActionModal" onclick="if(event.target===this)closeListingActionModal()">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="listingActionTitle" style="max-width:480px">
+      <div class="modal-header-row"><div><h3 id="listingActionTitle">Confirm listing action</h3><div class="modal-sub" id="listingActionText"></div></div><button class="modal-close-btn" onclick="closeListingActionModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="modal-footer-actions"><button class="btn btn-ghost" onclick="closeListingActionModal()">Cancel</button><button class="btn btn-reject" id="listingActionConfirm" onclick="confirmListingAction()">Confirm</button></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="bulkCommissionStatusModal" onclick="if(event.target===this)closeBulkCommissionStatus()" aria-hidden="true">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bulkCommissionStatusTitle" style="max-width:1120px">
+      <div class="modal-header-row"><div><h3 id="bulkCommissionStatusTitle">Manage earlier commission records</h3><div class="modal-sub">These are earlier listing-level records. Current monthly prototype payments are listed separately below.</div></div><button class="modal-close-btn" onclick="closeBulkCommissionStatus()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="tx-manage-list" id="txManageList"></div>
+      <div class="modal-footer-actions"><span class="modal-sub" id="txManageChangeCount">No changes selected</span><div class="modal-footer-right"><button class="btn btn-ghost" onclick="closeBulkCommissionStatus()">Cancel</button><button class="btn btn-review" id="txManageSave" onclick="saveBulkCommissionStatuses()" disabled>Save changes</button></div></div>
+    </section>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ── Session guard: only the admin may be here ────────────────────────
+    const session = JSON.parse(localStorage.getItem('df_user') || '{}');
+    if (session.role !== 'admin' || !session.token) {
+      window.location.href = 'signin.html';
+    }
+
+    let listings = [], users = [], bookings = [], commissions = [], monthlyPayments = [], monthlyBillingMonth = '', txSummary = {}, reports = [], contactMessages = [], userStats = {};
+    let txFilter = 'all', reportFilter = 'open';
+    let contactMessageFilter = 'open';
+    let listingFilter = 'pending';
+    let userPage = 1;
+    let reviewing = null;
+    let reviewingReport = null;
+    let rvMapObj = null, rvMarker = null;
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g,
+      c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&q=80';
+    const bg = src => `background-image:url('${esc(src || FALLBACK_IMG)}')`;
+    const fmtDate = s => {
+      if (!s) return '—';
+      const d = new Date(String(s).replace(' ', 'T') + (String(s).includes('Z') ? '' : 'Z'));
+      return isNaN(d) ? esc(s) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
+    let toastTimer;
+    function toast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'show ' + (type || '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.className = '', 3000);
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.token, ...(options.headers || {}) }
+      });
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('df_user');
+        alert('Your admin session has expired. Please sign in again.');
+        window.location.href = 'signin.html';
+        throw new Error('unauthorized');
+      }
+      return res.json();
+    }
+
+    // ── Header info ──────────────────────────────────────────────────────
+    document.getElementById('nav-username').textContent = session.name || 'Admin';
+    document.getElementById('greet-name').textContent = (session.name || 'Admin').split(' ')[0];
+
+    // ── Tabs ─────────────────────────────────────────────────────────────
+    function switchTab(name) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
+      document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      window.scrollTo(0, 0);
+    }
+
+    function openAdminSummary(kind) {
+      if (kind === 'pending' || kind === 'approved') {
+        switchTab('listings');
+        document.getElementById('listing-search').value = '';
+        setListingFilter(kind);
+      } else if (kind === 'users') {
+        openUserSummary('all');
+      } else if (kind === 'bookings') {
+        switchTab('bookings');
+      }
+    }
+
+    function openUserSummary(kind) {
+      switchTab('users');
+      document.getElementById('user-search').value = '';
+      document.getElementById('user-role').value = kind === 'student' || kind === 'owner' ? kind : '';
+      document.getElementById('user-status').value = kind === 'suspended' ? 'suspended' : 'all';
+      userPage = 1;
+      renderUsers();
+    }
+
+    function focusMonthlyPaymentRecords() {
+      document.getElementById('monthlyPaymentTableCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // ── Barangay backfill ─────────────────────────────────────────────────
+    async function adminBackfillBarangays() {
+      const btn = document.getElementById('backfillBarangayBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Detecting…'; }
+      try {
+        const session = JSON.parse(localStorage.getItem('df_admin') || '{}');
+        const res = await fetch('/api/admin/properties/backfill-barangays', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + (session.token || '') }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Backfill failed');
+        const msg = `Barangay detection complete.\n` +
+          `Updated: ${data.updated.length}\n` +
+          `Skipped (not detected): ${data.skipped.length}\n` +
+          `Errors: ${data.failed.length}`;
+        alert(msg);
+        fetchListings();   // refresh the grid
+      } catch (e) {
+        alert('Backfill error: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Fix Barangays'; }
+      }
+    }
+
+    // ── Load data ────────────────────────────────────────────────────────
+    async function loadAll(showMsg) {
+      try {
+        const [p, u, b, c, r, m, cm] = await Promise.all([
+          api('/api/admin/properties'), api('/api/admin/users?status=all'), api('/api/admin/bookings'),
+          api('/api/admin/commissions'), api('/api/admin/reports'), api('/api/admin/monthly-commissions'),
+          api('/api/admin/contact-messages')
+        ]);
+        if (p.success) listings = p.properties;
+        if (u.success) { users = u.users; userStats = u.stats || {}; }
+        if (b.success) bookings = b.bookings;
+        if (c.success) { commissions = c.commissions; txSummary = c.summary; }
+        if (r.success) reports = r.reports;
+        if (m.success) { monthlyPayments = m.payments || []; monthlyBillingMonth = m.billingMonth || ''; }
+        if (cm.success) contactMessages = cm.messages || [];
+        renderAll();
+        if (showMsg) toast('Data refreshed.', 'success');
+      } catch (err) {
+        if (err.message !== 'unauthorized') toast('Could not connect to the server.', 'error');
+      }
+    }
+
+    function renderAll() {
+      const count = s => listings.filter(l => l.status === s).length;
+      document.getElementById('stat-pending').textContent = count('pending');
+      document.getElementById('stat-approved').textContent = count('approved');
+      document.getElementById('stat-users').textContent = users.length;
+      document.getElementById('stat-bookings').textContent = bookings.length;
+      document.getElementById('badge-pending').textContent = count('pending');
+      document.getElementById('badge-pending').style.display = count('pending') ? '' : 'none';
+      document.getElementById('c-pending').textContent = count('pending');
+      document.getElementById('c-approved').textContent = count('approved');
+      document.getElementById('c-rejected').textContent = count('rejected');
+      document.getElementById('c-archived').textContent = listings.filter(l => !!l.archivedAt).length;
+      document.getElementById('c-all').textContent = listings.length;
+      const deactivatedCount = listings.filter(l => !!l.adminDisabledAt).length;
+      document.getElementById('badge-deactivated').textContent = deactivatedCount;
+      document.getElementById('badge-deactivated').style.display = deactivatedCount ? '' : 'none';
+      renderOverview();
+      renderListings();
+      renderDeactivatedProperties();
+      renderUsers();
+      renderBookings();
+      renderTransactions();
+      renderMonthlyPayments();
+      renderReports();
+      renderContactMessages();
+    }
+
+    // ── Overview ─────────────────────────────────────────────────────────
+    function renderOverview() {
+      const pend = listings.filter(l => l.status === 'pending').slice(0, 5);
+      document.getElementById('overview-pending').innerHTML = pend.length ? pend.map(l => `
+        <div class="row-item">
+          <div class="row-thumb" style="${bg(l.image)}"></div>
+          <div class="row-main">
+            <div class="row-title">${esc(l.name)}</div>
+            <div class="row-sub">by ${esc(l.owner_name)} · ${esc(l.rent)}/mo</div>
+          </div>
+          <button class="btn btn-review" onclick="openReview(${l.id})">Review</button>
+        </div>`).join('') : '<div class="empty-inline">Nothing waiting. All listings are reviewed.</div>';
+
+      const recent = bookings.slice(0, 5);
+      document.getElementById('overview-bookings').innerHTML = recent.length ? recent.map(b => `
+        <div class="row-item">
+          <div class="avatar-sm">${esc(initials(b.student_name))}</div>
+          <div class="row-main">
+            <div class="row-title">${esc(b.student_name)}</div>
+            <div class="row-sub">${esc(b.property_name)} · ${esc(b.room_name)}</div>
+          </div>
+          <span class="pill ${esc(b.status)}">${esc(b.status)}</span>
+        </div>`).join('') : '<div class="empty-inline">No bookings yet.</div>';
+    }
+
+    // ── Listings ─────────────────────────────────────────────────────────
+    function setListingFilter(f) {
+      listingFilter = f;
+      document.querySelectorAll('#listing-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+      renderListings();
+    }
+
+    function renderListings() {
+      const q = document.getElementById('listing-search').value.trim().toLowerCase();
+      const list = listings.filter(l => {
+        if (listingFilter === 'archived' ? !l.archivedAt : (listingFilter !== 'all' && (l.archivedAt || l.status) !== listingFilter)) return false;
+        if (q && !(`${l.name} ${l.owner_name} ${l.owner_email}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const grid = document.getElementById('listings-grid');
+      if (!list.length) {
+        const msg = { pending: ['No listings waiting for approval', 'New submissions from property owners will show up here.'],
+                      approved: ['No approved listings yet', 'Approved listings appear publicly on the homepage and browse page.'],
+                      rejected: ['No rejected listings', 'Listings you reject will be listed here.'],
+                      archived: ['No archived listings', 'Archived listings will appear here.'],
+                      all: ['No listings yet', 'Owners have not submitted any property.'] }[listingFilter];
+        grid.innerHTML = `<div class="empty-state-card"><div class="empty-icon-circle"><i class="fa-solid fa-house-circle-check"></i></div><h3>${msg[0]}</h3><p>${msg[1]}</p></div>`;
+        return;
+      }
+      grid.innerHTML = list.map(l => {
+        const statusLabel = l.archivedAt ? 'archived' : l.adminDisabledAt ? 'deactivated' : l.status === 'approved' ? 'active' : l.status;
+        const statusClass = l.archivedAt || l.adminDisabledAt ? 'deactivated' : l.status === 'approved' ? 'active' : l.status;
+        const actions = l.archivedAt
+          ? `<div class="card-actions"><button class="btn btn-ghost btn-block" onclick="openReview(${l.id})">View details</button>${l.archivedBy === 'owner' ? `<button class="btn btn-reject btn-block" onclick="archiveListing(${l.id}, 'delete')">Delete</button>` : ''}</div>`
+          : l.status === 'pending'
+          ? `<div class="card-actions">
+               <button class="btn btn-ghost btn-block" onclick="openReview(${l.id})">View details</button>
+               <button class="btn btn-reject btn-block" onclick="quickReject(${l.id})">Reject</button>
+               <button class="btn btn-approve btn-block" onclick="quickApprove(${l.id}, this)">Approve</button>
+             </div>`
+          : `<div class="card-actions"><button class="btn btn-ghost btn-block" onclick="openReview(${l.id})">View details</button></div>`;
+        return `
+        <div class="property-card">
+          <div class="prop-img-wrap" style="${bg(l.image)}" onclick="openReview(${l.id})">
+            <span class="prop-status-badge ${esc(statusClass)}">${esc(statusLabel)}</span>
+          </div>
+          <div class="prop-content">
+            <div>
+              <div class="prop-name" onclick="openReview(${l.id})">${esc(l.name)}</div>
+              <div class="prop-owner-line">Owner: <strong>${esc(l.owner_name)}</strong></div>
+              <div class="prop-owner-line">${esc(l.owner_email)}</div>
+            </div>
+            <div class="prop-footer">
+              <span>${esc(l.type)} · ${esc(l.totalRooms)} rooms</span>
+              <div class="prop-price">${esc(l.rent)}<span>/mo</span></div>
+            </div>
+            ${actions}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderDeactivatedProperties() {
+      const query = (document.getElementById('deactivated-search')?.value || '').trim().toLowerCase();
+      const grid = document.getElementById('deactivated-grid');
+      if (!grid) return;
+      const deactivated = listings.filter(l => !!l.adminDisabledAt).filter(l =>
+        !query || `${l.name} ${l.owner_name} ${l.owner_email} ${l.adminDisabledReason}`.toLowerCase().includes(query)
+      );
+      if (!deactivated.length) {
+        grid.innerHTML = `<div class="empty-state-card"><div class="empty-icon-circle"><i class="fa-solid fa-house-circle-check"></i></div><h3>No deactivated properties</h3><p>Properties deactivated after admin review will appear here.</p></div>`;
+        return;
+      }
+      grid.innerHTML = deactivated.map(l => `
+        <div class="property-card">
+          <div class="prop-img-wrap" style="${bg(l.image)}" onclick="openReview(${l.id})">
+            <span class="prop-status-badge rejected">deactivated</span>
+          </div>
+          <div class="prop-content">
+            <div>
+              <div class="prop-name" onclick="openReview(${l.id})">${esc(l.name)}</div>
+              <div class="prop-owner-line">Owner: <strong>${esc(l.owner_name)}</strong></div>
+              <div class="prop-owner-line">${esc(l.owner_email)}</div>
+              <div class="rv-prev-note"><strong>Reason given to owner:</strong><br>${esc(l.adminDisabledReason || 'No reason recorded.')}</div>
+            </div>
+            <div class="prop-footer"><span>Deactivated ${esc(fmtDate(l.adminDisabledAt))}</span><span>${esc(l.rent)}/mo</span></div>
+            <div class="card-actions"><button class="btn btn-ghost btn-block" onclick="openReview(${l.id})">Review / manage status</button></div>
+          </div>
+        </div>`).join('');
+    }
+
+    let pendingListingAction = null;
+    function closeListingActionModal() {
+      document.getElementById('listingActionModal').classList.remove('open');
+      pendingListingAction = null;
+    }
+    function archiveListing(id, action) {
+      const item = listings.find(l => Number(l.id) === Number(id));
+      const label = 'Remove owner-archived listing';
+      const detail = `Remove “${item?.name || 'this listing'}” from DormFinder? Its bookings, messages, reports, and property history will be preserved.`;
+      pendingListingAction = { id, action };
+      document.getElementById('listingActionTitle').textContent = label;
+      document.getElementById('listingActionText').textContent = detail;
+      document.getElementById('listingActionConfirm').textContent = 'Remove listing';
+      document.getElementById('listingActionModal').classList.add('open');
+    }
+    async function confirmListingAction() {
+      if (!pendingListingAction) return;
+      const { id, action } = pendingListingAction;
+      document.getElementById('listingActionConfirm').disabled = true;
+      const result = await api(`/api/admin/properties/${id}/archive`, { method: 'POST', body: JSON.stringify({ action }) });
+      document.getElementById('listingActionConfirm').disabled = false;
+      if (!result.success) { closeListingActionModal(); toast(result.message || 'Could not update listing.', 'error'); return; }
+      closeListingActionModal();
+      await loadAll(false); toast(result.message, 'success');
+    }
+    async function editListing(id) {
+      const item = listings.find(x => Number(x.id) === Number(id)); if (!item) return;
+      const name = prompt('Property name', item.name); if (name === null) return;
+      const address = prompt('Address', item.address); if (address === null) return;
+      const rawRent = prompt('Monthly rent (PHP)', item.rawRent); if (rawRent === null) return;
+      const result = await api(`/api/admin/properties/${id}`, { method: 'PATCH', body: JSON.stringify({ name, address, rawRent }) });
+      if (!result.success) { toast(result.message || 'Could not update listing.', 'error'); return; }
+      await loadAll(false); toast('Listing details updated.', 'success');
+    }
+
+    async function sendReview(id, status, note) {
+      const data = await api(`/api/admin/properties/${id}/review`, {
+        method: 'POST', body: JSON.stringify({ status, note })
+      });
+      if (!data.success) {
+        const message = String(data.message || 'Could not update listing.');
+        toast(message, 'error');
+        return false;
+      }
+      const l = listings.find(x => x.id === id);
+      if (l) { l.status = status; l.reviewNote = status === 'rejected' ? (note || '') : ''; }
+      renderAll();
+      return true;
+    }
+
+    async function quickApprove(id, btn) {
+      btn.disabled = true;
+      if (await sendReview(id, 'approved', '')) toast('Listing approved. It is now public.', 'success');
+      else btn.disabled = false;
+    }
+    function quickReject(id) { openReview(id, true); }
+
+    // ── Review modal ─────────────────────────────────────────────────────
+    function openReview(id, focusReason, reportId) {
+      const l = listings.find(x => x.id === id);
+      if (!l) return;
+      reviewing = l;
+      reviewingReport = reportId == null ? null : (reports.find(r => Number(r.id) === Number(reportId)) || null);
+
+      document.getElementById('rvName').textContent = l.name;
+      document.getElementById('rvSub').innerHTML =
+        `<span class="pill ${esc(l.status)}">${esc(l.status)}</span>` +
+        `<span>Owner: <strong>${esc(l.owner_name)}</strong> (${esc(l.owner_email)})</span>` +
+        `<span>· Submitted ${fmtDate(l.createdAt)}</span>`;
+
+      const imgs = (l.images && l.images.length) ? l.images : [l.image];
+      const main = document.getElementById('rvMain');
+      main.style.cssText = bg(imgs[0]);
+      const thumbs = document.getElementById('rvThumbs');
+      thumbs.innerHTML = imgs.slice(0, 3).map((src, i) =>
+        `<div class="rv-thumb" style="${bg(src)}" data-i="${i}"></div>`).join('');
+      thumbs.querySelectorAll('.rv-thumb').forEach(t =>
+        t.addEventListener('click', () => { main.style.cssText = bg(imgs[+t.dataset.i]); }));
+
+      const lat = parseFloat(l.lat), lon = parseFloat(l.lon);
+      document.getElementById('rvFacts').innerHTML = [
+        ['Type', l.type], ['Monthly rent', l.rent], ['Rooms', `${l.availRooms} available / ${l.totalRooms} total`],
+        ['Address', l.address], ['Pinned at', isFinite(lat) && isFinite(lon) ? `${lat.toFixed(4)}, ${lon.toFixed(4)}` : 'No pin saved'],
+        ['Photos', `${imgs.filter(Boolean).length} uploaded`]
+      ].map(([k, v]) => `<div class="rv-fact"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('');
+
+      document.getElementById('rvDesc').textContent = l.desc || 'No description provided.';
+      document.getElementById('rvRules').textContent = l.rules || 'No house rules provided.';
+      document.getElementById('rvAmenities').innerHTML = (l.amenities && l.amenities.length)
+        ? l.amenities.map(a => `<span class="rv-chip">✓ ${esc(a)}</span>`).join('')
+        : '<span style="color:#94a3b8;font-size:0.85rem">None listed</span>';
+
+      const prev = document.getElementById('rvPrevNote');
+      if (l.status === 'rejected' && l.reviewNote) {
+        prev.style.display = ''; prev.innerHTML = '<strong>Previous rejection reason:</strong> ' + esc(l.reviewNote);
+      } else prev.style.display = 'none';
+
+      const reportContext = document.getElementById('rvReportContext');
+      const deactivateReason = document.getElementById('rvDeactivateReason');
+      if (reviewingReport) {
+        reportContext.style.display = '';
+        reportContext.innerHTML = `<strong>Student report: ${esc(reviewingReport.category || 'Report')}</strong><br>${esc(reviewingReport.details || 'No additional details provided.')}`;
+        deactivateReason.value = l.adminDisabledAt
+          ? (l.adminDisabledReason || '')
+          : [reviewingReport.category, reviewingReport.details].filter(Boolean).join(': ');
+      } else {
+        reportContext.style.display = 'none';
+        deactivateReason.value = l.adminDisabledReason || '';
+      }
+      document.getElementById('rvAdminDisabledNote').style.display = l.adminDisabledAt ? '' : 'none';
+      document.getElementById('rvAdminDisabledNote').innerHTML = l.adminDisabledAt
+        ? `<strong>Property is deactivated.</strong><br>Owner-facing reason: ${esc(l.adminDisabledReason || 'No reason recorded.')}` : '';
+      document.getElementById('rvDeactivateReasonBox').style.display = l.adminDisabledAt ? 'none' : '';
+      const deactivateBtn = document.getElementById('rvDeactivateBtn');
+      deactivateBtn.style.display = l.archivedAt ? 'none' : '';
+      deactivateBtn.disabled = false;
+      deactivateBtn.innerHTML = l.adminDisabledAt
+        ? '<i class="fa-solid fa-rotate-left"></i> Reactivate property'
+        : '<i class="fa-solid fa-ban"></i> Deactivate property';
+
+      const readOnly = l.status === 'approved' || !!l.archivedAt;
+      document.getElementById('rvNote').value = l.status === 'rejected' ? (l.reviewNote || '') : '';
+      document.getElementById('rvNoteBox').style.display = readOnly ? 'none' : '';
+      document.getElementById('rvApproveBtn').style.display = readOnly || l.status === 'approved' ? 'none' : '';
+      document.getElementById('rvRejectBtn').style.display = readOnly || l.status === 'rejected' ? 'none' : '';
+      document.getElementById('rvApproveBtn').disabled = true;
+      document.getElementById('rvRejectBtn').disabled = false;
+      document.getElementById('rvRejectBtn').innerHTML = l.status === 'approved'
+        ? '<i class="fa-solid fa-ban"></i> Revoke approval' : '<i class="fa-solid fa-xmark"></i> Reject';
+
+      document.getElementById('reviewModal').classList.add('open');
+      loadVerification(l);
+      showReviewMap(lat, lon, l.name);
+      if (focusReason) setTimeout(() => document.getElementById('rvNote').focus(), 120);
+    }
+
+    function showReviewMap(lat, lon, name) {
+      const el = document.getElementById('rvMap');
+      if (typeof L === 'undefined') { el.innerHTML = '<div class="empty-inline" style="padding-top:5rem">Map could not be loaded.</div>'; return; }
+      if (!isFinite(lat) || !isFinite(lon)) { lat = 10.2480; lon = 123.7850; }
+      if (!rvMapObj) {
+        rvMapObj = L.map(el, { center: [lat, lon], zoom: 16, scrollWheelZoom: false });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        }).addTo(rvMapObj);
+        const icon = L.divIcon({ className: '', html: '<div class="df-pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] });
+        rvMarker = L.marker([lat, lon], { icon }).addTo(rvMapObj);
+        rvMapObj.on('click', () => rvMapObj.scrollWheelZoom.enable());
+      }
+      rvMarker.setLatLng([lat, lon]);
+      rvMapObj.setView([lat, lon], 16);
+      setTimeout(() => rvMapObj.invalidateSize(), 80);
+    }
+
+    function closeReview() {
+      document.getElementById('reviewModal').classList.remove('open');
+      reviewing = null;
+      reviewingReport = null;
+    }
+
+    async function toggleReviewedListingState() {
+      if (!reviewing) return;
+      const disabling = !reviewing.adminDisabledAt;
+      const reason = document.getElementById('rvDeactivateReason').value.trim();
+      if (disabling && reason.length < 5) {
+        toast('Add a clear reason so the owner knows what to correct.', 'error');
+        document.getElementById('rvDeactivateReason').focus();
+        return;
+      }
+      const action = disabling ? 'deactivate' : 'reactivate';
+      if (!confirm(`Are you sure you want to ${action} this property?`)) return;
+
+      const btn = document.getElementById('rvDeactivateBtn');
+      btn.disabled = true;
+      try {
+        const result = await api(`/api/admin/properties/${reviewing.id}/deactivation`, {
+          method: 'POST', body: JSON.stringify({ disabled: disabling, reason })
+        });
+        if (!result.success) {
+          toast(result.message || 'Could not update this property.', 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        let reportResolved = false;
+        if (disabling && reviewingReport && reviewingReport.status === 'open') {
+          const note = `Confirmed after review. Property deactivated. Owner notified: ${reason}`;
+          try {
+            const reportResult = await api(`/api/admin/reports/${reviewingReport.id}/resolve`, {
+              method: 'POST', body: JSON.stringify({ status: 'resolved', note })
+            });
+            reportResolved = !!reportResult.success;
+          } catch (err) {
+            // The property action already succeeded; leave the report open if its update fails.
+          }
+        }
+        closeReview();
+        await loadAll();
+        toast(disabling
+          ? (reportResolved ? 'Property deactivated and report resolved.' : 'Property deactivated. The owner can see the reason in their dashboard.')
+          : 'Property reactivated.', reportResolved || !disabling ? 'success' : '');
+      } catch (err) {
+        toast('Could not update this property. Please try again.', 'error');
+        btn.disabled = false;
+      }
+    }
+
+    async function submitReview(status) {
+      if (!reviewing) return;
+      const note = document.getElementById('rvNote').value.trim();
+      if (status === 'rejected' && !note && reviewing.status !== 'approved') {
+        toast('Please add a short reason so the owner knows what to fix.', 'error');
+        document.getElementById('rvNote').focus();
+        return;
+      }
+      document.getElementById('rvApproveBtn').disabled = true;
+      document.getElementById('rvRejectBtn').disabled = true;
+      const id = reviewing.id;
+      if (await sendReview(id, status, note)) {
+        toast(status === 'approved' ? 'Listing approved. It is now public.' : 'Listing rejected.', status === 'approved' ? 'success' : '');
+        closeReview();
+      } else {
+        document.getElementById('rvApproveBtn').disabled = false;
+        document.getElementById('rvRejectBtn').disabled = false;
+      }
+    }
+
+    document.getElementById('reviewModal').addEventListener('click', e => { if (e.target.id === 'reviewModal') closeReview(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReview(); });
+
+    // ── Users ────────────────────────────────────────────────────────────
+    function renderUsers() {
+      const q = document.getElementById('user-search').value.trim().toLowerCase();
+      const role = document.getElementById('user-role').value;
+      const status = document.getElementById('user-status').value;
+      document.getElementById('user-stat-total').textContent = userStats.total ?? users.length;
+      document.getElementById('user-stat-students').textContent = userStats.students ?? users.filter(u=>u.role==='student').length;
+      document.getElementById('user-stat-owners').textContent = userStats.owners ?? users.filter(u=>u.role==='owner').length;
+      document.getElementById('user-stat-suspended').textContent = userStats.suspended ?? users.filter(u=>u.status==='Suspended').length;
+      const list = users.filter(u => {
+        if (role && u.role !== role) return false;
+        if (status && status !== 'all' && u.status.toLowerCase() !== status) return false;
+        if (q && !(`${u.name} ${u.email}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const tbody = document.getElementById('users-tbody');
+      const pages = Math.max(1, Math.ceil(list.length / 25)); userPage = Math.min(userPage,pages);
+      const current = list.slice((userPage-1)*25,userPage*25);
+      document.getElementById('user-page-label').textContent = list.length ? `${(userPage-1)*25+1}–${Math.min(userPage*25,list.length)} of ${list.length}` : '0 users';
+      document.getElementById('user-prev').disabled = userPage<=1; document.getElementById('user-next').disabled=userPage>=pages;
+      if (!current.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-inline">No users match these filters.</div></td></tr>'; return; }
+      tbody.innerHTML = current.map(u => {
+        const n = Number(u.listing_count || 0);
+        const stateClass = u.status.toLowerCase();
+        const options = u.role === 'admin' ? '<button onclick="openUserDetails('+u.id+')">View details</button>' : `<button onclick="openUserDetails(${u.id})">View details</button><button onclick="openUserEdit(${u.id})">Edit account</button>${u.status==='Active'?`<button onclick="openUserAction(${u.id},'suspended')">Suspend account</button>`:u.status==='Suspended'?`<button onclick="openUserAction(${u.id},'active')">Reactivate account</button>`:''}${u.status==='Archived'?`<button onclick="openUserAction(${u.id},'active')">Restore account</button>`:`<button onclick="openUserAction(${u.id},'archived')">Archive account</button>`}`;
+        return `<tr>
+          <td><div class="cell-user"><div class="avatar-sm ${esc(u.role)}">${esc(initials(u.name))}</div><span class="cell-strong">${esc(u.name)}</span></div></td>
+          <td class="cell-muted">${esc(u.email)}</td>
+          <td><span class="pill role-${esc(u.role)}">${esc(u.role)}</span></td>
+          <td class="cell-muted">${esc(u.phone) || '—'}</td>
+          <td>${u.role === 'owner' ? `${n} listing${n===1?'':'s'}` : u.role==='student' ? `${Number(u.student_bookings||0)} bookings` : 'Administrator'}</td>
+          <td><span class="pill user-status-${stateClass}">${esc(u.status)}</span></td>
+          <td><div class="user-menu-wrap"><button class="user-menu-btn" aria-label="Actions for ${esc(u.name)}" onclick="toggleUserMenu(event,${u.id})"><i class="fa-solid fa-ellipsis"></i></button><div class="user-menu" id="user-menu-${u.id}">${options}</div></div></td>
+        </tr>`;
+      }).join('');
+    }
+    function changeUserPage(delta) { userPage=Math.max(1,userPage+delta); renderUsers(); }
+    function toggleUserMenu(e,id) { e.stopPropagation(); document.querySelectorAll('.user-menu.open').forEach(m=>{if(m.id!==`user-menu-${id}`)m.classList.remove('open')}); document.getElementById(`user-menu-${id}`)?.classList.toggle('open'); }
+    document.addEventListener('click',()=>document.querySelectorAll('.user-menu.open').forEach(m=>m.classList.remove('open')));
+    function closeUserModal(){document.getElementById('userModal').classList.remove('open');}
+    function showUserModal(title,sub,body,actions=''){document.getElementById('userModalTitle').textContent=title;document.getElementById('userModalSub').textContent=sub||'';document.getElementById('userModalBody').innerHTML=body;document.getElementById('userModalActions').innerHTML=actions;document.getElementById('userModal').classList.add('open');}
+    const userFact=(label,value)=>`<div class="user-fact"><small>${esc(label)}</small>${esc(value||'—')}</div>`;
+    async function openUserDetails(id){
+      const res=await api(`/api/admin/users/${id}`); if(!res.success){toast(res.message||'Could not load account details.','error');return;} const u=res.user;
+      const facts=[userFact('Full name',u.name),userFact('Email',u.email),userFact('Role',u.role),userFact('Contact number',u.phone),userFact('Address',u.address),userFact('Registered',fmtDate(u.created_at)),userFact('Account status',u.status),userFact('Messages',u.message_count)];
+      if(u.role==='student')facts.push(userFact('School',u.school),userFact('Course',u.course),userFact('Year level',u.year_level));
+      if(u.role==='owner')facts.push(userFact('Business name',u.business_name),userFact('Owner type',u.owner_type));
+      if(u.suspension_reason)facts.push(userFact('Suspension reason',u.suspension_reason));
+      let extra='';
+      if(u.role==='student'||u.role==='owner'){extra='<h4>'+ (u.role==='student'?'Booking history':'Received booking requests') +'</h4>'+(u.bookings||[]).map(b=>`<div class="user-record"><strong>${esc(b.property_name)}</strong> · ${esc(b.room_name)} · ${esc(b.status)} · ${fmtDate(b.created_at)}${b.student_email?' · '+esc(b.student_email):''}</div>`).join('')||'<div class="cell-muted">No booking history.</div>';}
+      if(u.role==='owner')extra+='<h4>Property listings and approval</h4>'+(u.properties||[]).map(p=>`<div class="user-record"><strong>${esc(p.name)}</strong> · ${esc(p.status)}${p.archived_at?' · Archived':''} · ${esc(p.address)}</div>`).join('')||'<div class="cell-muted">No property listings.</div>';
+      showUserModal('User details',u.email,`<div class="user-facts">${facts.join('')}</div>${u.bio?`<h4>About</h4><div class="user-record">${esc(u.bio)}</div>`:''}${extra}`,'<button class="btn btn-review" onclick="closeUserModal()">Done</button>');
+    }
+    async function openUserEdit(id){
+      const res=await api(`/api/admin/users/${id}`);if(!res.success){toast(res.message||'Could not load account.','error');return;}const u=res.user;
+      const input=(label,key,val)=>`<label>${label}<input id="edit-${key}" maxlength="${key==='bio'?1000:300}" value="${esc(val||'')}"></label>`;
+      let fields=input('Full name','name',u.name)+input('Contact number','phone',u.phone)+input('Address','address',u.address)+`<label>About<textarea id="edit-bio" maxlength="1000">${esc(u.bio||'')}</textarea></label>`;
+      if(u.role==='student')fields+=input('School','school',u.school)+input('Course','course',u.course)+input('Year level','year_level',u.year_level);
+      if(u.role==='owner')fields+=input('Business name','business_name',u.business_name)+`<label>Owner type<select id="edit-owner_type"><option ${u.owner_type==='Individual'?'selected':''}>Individual</option><option ${u.owner_type==='Business'?'selected':''}>Business</option></select></label>`;
+      showUserModal('Edit account information',`${u.name} · ${u.role}`,`<div class="user-edit-grid">${fields}</div>`,`<button class="btn btn-review" onclick="saveUserEdit(${id})">Save changes</button>`);
+    }
+    async function saveUserEdit(id){
+      const fields=['name','phone','address','bio','school','course','year_level','business_name','owner_type'];const body={};fields.forEach(k=>{const e=document.getElementById('edit-'+k);if(e)body[k]=e.value.trim()});
+      const result=await api(`/api/admin/users/${id}`,{method:'PATCH',body:JSON.stringify(body)});if(!result.success){toast(result.message||'Could not update account.','error');return;}closeUserModal();await loadAll(false);toast('Account information updated.','success');
+    }
+    async function openUserAction(id,status){
+      const u=users.find(x=>x.id===id);if(!u)return;const label=status==='active'?(u.status==='Archived'?'Restore':'Reactivate'):status==='suspended'?'Suspend':'Archive';
+      const note=status==='suspended'?'<label><strong>Suspension reason (required)</strong><textarea class="user-confirm-note" id="user-action-reason" maxlength="500" placeholder="Explain why access is being temporarily restricted."></textarea></label>':'';
+      const details=status==='archived'?'The account will be hidden from the active list. Its bookings, messages, and property records will stay in the database.':status==='suspended'?'The user will be unable to sign in until reactivated.':'The account will regain access to DormFinder.';
+      showUserModal(`${label} account?`,u.name,`<p>${details}</p>${note}`,`<button class="btn ${status==='suspended'||status==='archived'?'btn-reject':'btn-review'}" onclick="applyUserStatus(${id},'${status}')">${label}</button>`);
+    }
+    async function applyUserStatus(id,status){
+      const reason=document.getElementById('user-action-reason')?.value.trim()||'';if(status==='suspended'&&!reason){toast('Enter a suspension reason.','error');return;}
+      const result=await api(`/api/admin/users/${id}/status`,{method:'POST',body:JSON.stringify({status,reason})});if(!result.success){toast(result.message||'Could not update account.','error');return;}closeUserModal();await loadAll(false);toast(`Account ${status==='active'?'restored':status==='archived'?'archived':'suspended'}.`,'success');
+    }
+
+    // ── Bookings ─────────────────────────────────────────────────────────
+    function renderBookings() {
+      const tbody = document.getElementById('bookings-tbody');
+      if (!bookings.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-inline">No booking requests yet.</div></td></tr>'; return; }
+      tbody.innerHTML = bookings.map(b => `<tr>
+        <td><div class="cell-strong">${esc(b.student_name)}</div><div class="cell-muted">${esc(b.student_email)}</div></td>
+        <td><div class="cell-strong">${esc(b.property_name)}</div><div class="cell-muted">Owner: ${esc(b.owner_email)}</div></td>
+        <td>${esc(b.room_name)}</td>
+        <td>${esc(b.move_in_date)}</td>
+        <td class="cell-strong">${esc(b.rent)}</td>
+        <td><span class="pill ${esc(b.status)}">${esc(b.status)}</span></td>
+      </tr>`).join('');
+    }
+
+
+    // ══ Documents, transactions and reports (added) ═════════════════════════
+    const peso = n => '₱' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const methodLabel = m => {
+      const s = String(m || '').toLowerCase();
+      if (s.startsWith('card')) return 'Card' + (s.includes('(') ? ' · ' + s.slice(s.indexOf('(') + 1, -1).replace(/^./, c => c.toUpperCase()) : '');
+      return ({ gcash: 'GCash', paymaya: 'Maya', grab_pay: 'GrabPay', paypal: 'PayPal' }[s]) || (s ? s : '—');
+    };
+
+    async function loadVerification(l) {
+      const box = document.getElementById('rvVerify');
+      const approveBtn = document.getElementById('rvApproveBtn');
+      box.innerHTML = '<div class="rv-legacy">Loading...</div>';
+      try {
+        const data = await api(`/api/admin/properties/${l.id}/verification`);
+        if (!reviewing || reviewing.id !== l.id) return;   // the modal was closed or changed
+        if (!data.success) throw new Error();
+        if (!data.required) {
+          box.innerHTML = '<div class="rv-legacy">This listing was added before documents and commission were required.</div>';
+          approveBtn.disabled = false;
+          return;
+        }
+        const types = [['tct', 'TCT (land title)'], ['valid_id', 'Valid ID of the owner']];
+        let html = types.map(([type, label]) => {
+          const d = data.documents.find(x => x.type === type);
+          return d
+            ? `<div class="rv-doc"><i class="fa-regular fa-file-lines"></i><div class="d-main"><div class="d-title">${esc(label)}</div><div class="d-sub">${esc(d.name)} · uploaded ${fmtDate(d.uploadedAt)}</div></div><button class="btn btn-ghost" onclick="viewDocument(${d.id}, '${esc(label)}')"><i class="fa-regular fa-eye"></i> View</button></div>`
+            : `<div class="rv-doc missing"><i class="fa-solid fa-triangle-exclamation"></i><div class="d-main"><div class="d-title">${esc(label)}</div><div class="d-sub">Not uploaded yet</div></div></div>`;
+        }).join('');
+        const c = data.commission;
+        html += c
+          ? `<div class="rv-doc"><i class="fa-solid fa-peso-sign"></i><div class="d-main"><div class="d-title">Commission ${peso(c.amount)}</div><div class="d-sub">${c.status === 'paid' ? 'Owner submitted reference · ' + fmtDate(c.paymentDate || c.paidAt) : c.status === 'for verification' ? 'Payment submitted · waiting for admin verification' : 'Waiting for owner payment'}</div></div><span class="pill ${esc(c.status)}">${esc(c.status)}</span></div>`
+          : `<div class="rv-doc"><i class="fa-solid fa-peso-sign"></i><div class="d-main"><div class="d-title">Commission assessment</div><div class="d-sub">Not created yet</div></div></div>`;
+        if (data.blocker && l.status !== 'approved')
+          html += `<div class="rv-blocker"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div><strong>Approval paused</strong><br>${esc(data.blocker)}</div></div>`;
+        box.innerHTML = html;
+        approveBtn.disabled = !!data.blocker && l.status !== 'approved';
+      } catch (e) {
+        if (e.message !== 'unauthorized') box.innerHTML = '<div class="rv-blocker">Could not load the documents. Close this window and try again.</div>';
+      }
+    }
+
+    // Documents are private, so they are fetched with the admin token and shown inside this page.
+    let docViewerUrl = null;
+    async function viewDocument(id, label) {
+      const viewer = document.getElementById('docViewer');
+      const body = document.getElementById('docViewerBody');
+      document.getElementById('docViewerTitle').textContent = label || 'Document';
+      body.innerHTML = '<div class="doc-viewer-msg">Loading...</div>';
+      viewer.classList.add('open');
+      try {
+        const res = await fetch(`/api/admin/documents/${id}/file`, { headers: { 'Authorization': 'Bearer ' + session.token } });
+        if (!res.ok) throw new Error();
+        const blob = await res.blob();
+        if (!viewer.classList.contains('open')) return;   // closed while loading
+        if (docViewerUrl) URL.revokeObjectURL(docViewerUrl);
+        docViewerUrl = URL.createObjectURL(blob);
+        body.innerHTML = '';
+        if (blob.type === 'application/pdf') {
+          const frame = document.createElement('iframe');
+          frame.src = docViewerUrl; frame.title = label || 'Document';
+          body.appendChild(frame);
+        } else {
+          const img = document.createElement('img');
+          img.src = docViewerUrl; img.alt = label || 'Document';
+          body.appendChild(img);
+        }
+      } catch (e) {
+        body.innerHTML = '<div class="doc-viewer-msg">Could not open the document.</div>';
+      }
+    }
+
+    function closeDocViewer() {
+      document.getElementById('docViewer').classList.remove('open');
+      document.getElementById('docViewerBody').innerHTML = '';
+      if (docViewerUrl) { URL.revokeObjectURL(docViewerUrl); docViewerUrl = null; }
+    }
+
+    // Escape closes the document viewer first, without closing the review window behind it.
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('docViewer').classList.contains('open')) {
+        e.stopImmediatePropagation();
+        closeDocViewer();
+      }
+    }, true);
+
+    // ── Transactions ──
+    function setTxFilter(f) {
+      txFilter = f;
+      document.querySelectorAll('#tx-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+      renderTransactions();
+    }
+
+    function renderTransactions() {
+      const paidMonthly = monthlyPayments.filter(p => p.status === 'paid');
+      const manilaPaymentMonth = record => {
+        if (record.paymentDate) return String(record.paymentDate).slice(0, 7);
+        if (!record.paidAt) return '';
+        const raw = String(record.paidAt).replace(' ', 'T');
+        const date = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : `${raw}Z`);
+        if (Number.isNaN(date.getTime())) return '';
+        const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit' }).formatToParts(date);
+        return `${parts.find(p => p.type === 'year')?.value}-${parts.find(p => p.type === 'month')?.value}`;
+      };
+      const amountPaid = record => Number(record.paymentAmount ?? record.amount ?? 0);
+      // The old listing-level row is mirrored when a monthly cycle is marked paid.
+      // Deduplicate only matching payment events so genuine older payments remain counted.
+      const paidLegacyOnly = commissions.filter(c => c.status === 'paid' && !paidMonthly.some(p => {
+        if (String(p.propertyId) !== String(c.propertyId) || Math.round(amountPaid(p) * 100) !== Math.round(amountPaid(c) * 100)) return false;
+        if (p.paidAt && c.paidAt) return String(p.paidAt).slice(0, 19) === String(c.paidAt).slice(0, 19);
+        return !!p.paymentDate && !!c.paymentDate && p.paymentDate === c.paymentDate;
+      }));
+      const paidRecords = [...paidMonthly, ...paidLegacyOnly];
+      const thisMonth = monthlyPayments.filter(p => p.billingMonth === monthlyBillingMonth);
+      const paidThisMonth = paidRecords.filter(p => manilaPaymentMonth(p) === monthlyBillingMonth);
+      document.getElementById('tx-total').textContent = peso(paidRecords.reduce((sum,p)=>sum+amountPaid(p),0));
+      document.getElementById('tx-month').textContent = peso(paidThisMonth.reduce((sum,p)=>sum+amountPaid(p),0));
+      document.getElementById('tx-paid').textContent = paidRecords.length;
+      document.getElementById('tx-unpaid').textContent = thisMonth.filter(p=>p.status!=='paid').length;
+      document.getElementById('tx-methods').textContent = `Current billing month: ${monthlyBillingMonth || '—'} · “Earned this month” uses payment dates · no GCash transfers are made`;
+
+      const q = document.getElementById('tx-search').value.trim().toLowerCase();
+      const list = commissions.filter(c => {
+        if (txFilter === 'paid' && c.status !== 'paid') return false;
+        if (txFilter === 'unpaid' && c.status === 'paid') return false;
+        const owner = (users.find(u => u.email === c.ownerEmail) || {}).name || '';
+        return !q || `${owner} ${c.ownerEmail} ${c.propertyName}`.toLowerCase().includes(q);
+      });
+      const tbody = document.getElementById('tx-tbody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-inline">${commissions.length ? 'No transactions match this filter.' : 'No commission records yet. Owners can create an assessment after a listing is approved.'}</div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(c => {
+        const owner = (users.find(u => u.email === c.ownerEmail) || {}).name || c.ownerEmail;
+        return `<tr>
+          <td class="cell-muted">${fmtDate(c.paymentDate || c.paidAt || c.createdAt)}</td>
+          <td><div class="cell-strong">${esc(owner)}</div><div class="cell-muted">${esc(c.ownerEmail)}</div></td>
+          <td>${esc(c.propertyName)}</td>
+          <td>${peso(c.rent)}</td>
+          <td class="cell-strong">${peso(c.amount)}</td>
+          <td>${c.status === 'paid' ? esc(methodLabel(c.method)) : '—'}</td>
+          <td class="cell-muted">${esc(c.reference || c.receiptNumber || '—')}</td>
+          <td><span class="pill ${esc(c.status)}">${esc(c.status)}</span></td>
+          <td>${c.status === 'paid' && ['gcash','manual'].includes(c.method) ? `<button class="btn btn-ghost" onclick="printCommissionReceipt(${c.id})">Payment record</button>` : (c.status === 'paid' ? `<span class="cell-muted">Historical record</span>` : '—')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderMonthlyPayments() {
+      const tbody = document.getElementById('monthly-tx-tbody');
+      if (!tbody) return;
+      if (!monthlyPayments.length) {
+        tbody.innerHTML = '<tr><td colspan="8"><div class="empty-inline">No monthly payment records for approved properties yet.</div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = monthlyPayments.map(p => `<tr>
+        <td class="cell-muted">${esc(p.billingMonth)}</td>
+        <td><div class="cell-strong">${esc(p.ownerName)}</div><div class="cell-muted">${esc(p.ownerEmail)}</div></td>
+        <td>${esc(p.propertyName)}</td>
+        <td>${peso(p.rent)}</td>
+        <td class="cell-strong">${peso(p.amount)}</td>
+        <td>${p.gcashMobileNumber ? `${esc(p.gcashAccountName)} · ${esc(p.gcashMobileNumber)}` : 'Not linked'}</td>
+        <td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td>
+        <td class="cell-muted">${p.paymentDate ? fmtDate(p.paymentDate) : '—'}</td>
+      </tr>`).join('');
+    }
+
+    function localIsoDate() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function openBulkCommissionStatus() {
+      const list = document.getElementById('txManageList');
+      if (!commissions.length) {
+        list.innerHTML = '<div class="tx-manage-empty">There are no commission records to manage yet.</div>';
+      } else {
+        list.innerHTML = commissions.map(c => {
+          const owner = (users.find(u => u.email === c.ownerEmail) || {}).name || c.ownerEmail;
+          const statusOptions = [['unpaid','Unpaid'],['for verification','For verification'],['paid','Paid'],['waived','Waived']]
+            .map(([value,label]) => `<option value="${value}" ${c.status===value?'selected':''}>${label}</option>`).join('');
+          const reference = c.reference || '';
+          return `<article class="tx-manage-card" data-commission-id="${Number(c.id)}" data-original-status="${esc(c.status)}">
+            <div class="tx-manage-owner"><strong>${esc(owner)}</strong><small>${esc(c.ownerEmail)}</small></div>
+            <div class="tx-manage-property"><strong>${esc(c.propertyName)}</strong><small>Commission ${peso(c.amount)}</small></div>
+            <div class="tx-manage-ref"><strong>Owner reference</strong><br>${esc(reference || 'Not submitted')}</div>
+            <label>Status<select class="tx-manage-status" onchange="syncBulkCommissionRow(${Number(c.id)})">${statusOptions}</select></label>
+            <div class="tx-manage-paid-fields" id="txManagePaid-${Number(c.id)}" hidden>
+              <label>Amount received (PHP)<input class="tx-manage-amount" type="number" min="0.01" step="0.01" value="${Number(c.paymentAmount || c.amount || 0)}"></label>
+              <label>Payment date<input class="tx-manage-date" type="date" value="${esc(c.paymentDate || localIsoDate())}"></label>
+              <label>GCash reference<input class="tx-manage-reference" maxlength="120" value="${esc(reference)}" placeholder="Enter or confirm reference"></label>
+            </div>
+          </article>`;
+        }).join('');
+      }
+      const modal = document.getElementById('bulkCommissionStatusModal');
+      modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
+      updateBulkCommissionCount();
+    }
+    function closeBulkCommissionStatus() {
+      const modal = document.getElementById('bulkCommissionStatusModal');
+      modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
+    }
+    function syncBulkCommissionRow(id) {
+      const card = document.querySelector(`.tx-manage-card[data-commission-id="${id}"]`);
+      if (!card) return;
+      const status = card.querySelector('.tx-manage-status').value;
+      card.querySelector(`#txManagePaid-${id}`).hidden = status !== 'paid' || status === card.dataset.originalStatus;
+      updateBulkCommissionCount();
+    }
+    function updateBulkCommissionCount() {
+      const changed = [...document.querySelectorAll('.tx-manage-card')].filter(card => card.querySelector('.tx-manage-status').value !== card.dataset.originalStatus).length;
+      document.getElementById('txManageChangeCount').textContent = changed ? `${changed} status change${changed===1?'':'s'} selected` : 'No changes selected';
+      document.getElementById('txManageSave').disabled = changed === 0;
+    }
+    async function saveBulkCommissionStatuses() {
+      const updates = [...document.querySelectorAll('.tx-manage-card')].filter(card => card.querySelector('.tx-manage-status').value !== card.dataset.originalStatus);
+      if (!updates.length) return;
+      for (const card of updates) {
+        const status = card.querySelector('.tx-manage-status').value;
+        if (status === 'paid') {
+          const amount = Number(card.querySelector('.tx-manage-amount').value || 0);
+          const date = card.querySelector('.tx-manage-date').value;
+          const reference = card.querySelector('.tx-manage-reference').value.trim();
+          if (amount <= 0 || !date || !reference) { toast('Complete the payment amount, date, and GCash reference for each selected paid status.', 'error'); return; }
+        }
+      }
+      const button = document.getElementById('txManageSave');
+      button.disabled = true; button.textContent = 'Saving…';
+      let saved = 0, firstError = '';
+      for (const card of updates) {
+        const status = card.querySelector('.tx-manage-status').value;
+        const payload = { status, amount: 0, payment_date: '', reference: '' };
+        if (status === 'paid') {
+          payload.amount = Number(card.querySelector('.tx-manage-amount').value);
+          payload.payment_date = card.querySelector('.tx-manage-date').value;
+          payload.reference = card.querySelector('.tx-manage-reference').value.trim();
+        }
+        try {
+          const result = await api(`/api/admin/commissions/${card.dataset.commissionId}/payment`, { method: 'POST', body: JSON.stringify(payload) });
+          if (!result.success) firstError ||= result.message || 'Could not save a commission status.';
+          else saved++;
+        } catch (e) { firstError ||= 'Could not connect to the server.'; }
+      }
+      await loadAll(false);
+      if (firstError) {
+        openBulkCommissionStatus();
+        toast(`${saved} change${saved===1?'':'s'} saved. ${firstError}`, 'error');
+      } else {
+        closeBulkCommissionStatus();
+        toast(`${saved} commission status${saved===1?'':'es'} updated.`, 'success');
+      }
+      button.textContent = 'Save changes';
+    }
+    function printCommissionReceipt(id) {
+      const c = commissions.find(x => Number(x.id) === Number(id)); if (!c) return;
+      if (c.status !== 'paid' || !['gcash','manual'].includes(c.method)) { toast('A GCash payment record is available only after the owner submits a reference.', 'error'); return; }
+      document.getElementById('adminReceiptContent').innerHTML = `<article class="admin-receipt-paper"><header class="admin-receipt-brand"><strong>DormFinder</strong><span>PROPERTY LISTING COMMISSION</span></header><div class="admin-receipt-content"><span class="admin-receipt-status">Payment recorded · prototype</span><h2 id="adminReceiptTitle">Commission Payment Record</h2><p class="intro">Owner-submitted GCash reference recorded by the prototype. It is not verified automatically.</p><section class="admin-receipt-facts"><div><label>Property</label><div>${esc(c.propertyName)}</div></div><div><label>Owner</label><div>${esc(c.ownerEmail)}</div></div><div><label>Total monthly room rent</label><div>${peso(c.rent)}</div></div><div><label>Commission assessed</label><div>${peso(c.amount)}</div></div><div><label>Payment method</label><div>${esc(methodLabel(c.method))}</div></div><div><label>Payment date</label><div>${esc(c.paymentDate || c.paidAt || '')}</div></div><div><label>GCash transaction reference</label><div>${esc(c.receiptNumber || c.reference || '—')}</div></div></section><div class="admin-receipt-amount"><span>Payment amount recorded</span><strong>${peso(c.paymentAmount || c.amount)}</strong></div><footer class="admin-receipt-foot"><span>DormFinder · Prototype payment record</span><span>Owner reported</span></footer></div></article>`;
+      const overlay = document.getElementById('adminReceiptOverlay');
+      overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeAdminReceipt() {
+      const overlay = document.getElementById('adminReceiptOverlay');
+      overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      document.body.classList.remove('admin-print-receipt');
+    }
+    function printAdminReceipt() {
+      document.body.classList.add('admin-print-receipt');
+      window.addEventListener('afterprint', () => document.body.classList.remove('admin-print-receipt'), { once: true });
+      window.print();
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (document.getElementById('bulkCommissionStatusModal').classList.contains('open')) closeBulkCommissionStatus();
+      if (document.getElementById('adminReceiptOverlay').classList.contains('open')) closeAdminReceipt();
+    });
+
+    function exportTransactions() {
+      const rows = commissions.filter(c => c.status === 'paid');
+      if (!rows.length) { toast('There are no paid transactions to export yet.', 'error'); return; }
+      const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const csv = [['Date paid', 'Owner email', 'Property', 'Monthly rent', 'Commission', 'Method', 'Reference']]
+        .concat(rows.map(c => [c.paymentDate || c.paidAt, c.ownerEmail, c.propertyName, c.rent, c.paymentAmount || c.amount, methodLabel(c.method), c.receiptNumber || c.reference]))
+        .map(r => r.map(cell).join(',')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'dormfinder-commissions.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+
+    // ── Reports ──
+    function setReportFilter(f) {
+      reportFilter = f;
+      document.querySelectorAll('#report-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+      renderReports();
+    }
+
+    function renderReports() {
+      const open = reports.filter(r => r.status === 'open').length;
+      document.getElementById('c-rep-open').textContent = open;
+      document.getElementById('c-rep-resolved').textContent = reports.length - open;
+      document.getElementById('c-rep-all').textContent = reports.length;
+      const badge = document.getElementById('badge-reports');
+      badge.textContent = open; badge.style.display = open ? '' : 'none';
+
+      const list = reports.filter(r => reportFilter === 'all' || r.status === reportFilter);
+      const el = document.getElementById('report-list');
+      if (!list.length) {
+        el.innerHTML = `<div class="empty-inline">${reports.length ? 'No reports in this view.' : 'No reports have been sent yet.'}</div>`;
+        return;
+      }
+      el.innerHTML = list.map(r => {
+        const lst = r.propertyId ? listings.find(x => Number(x.id) === Number(r.propertyId)) : null;
+        const ownerLine = lst ? ` · Reported owner: <strong>${esc(lst.owner_name)}</strong> (${esc(lst.owner_email)})` : '';
+        const reviewBtn = lst ? `<button class="btn btn-reject" onclick="reviewReportedListing(${lst.id}, ${Number(r.id)})"><i class="fa-solid fa-magnifying-glass"></i> Review listing</button>` : '';
+        return `
+        <div class="report-row">
+          <div class="r-head"><span class="r-cat">${esc(r.category)}</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span><span class="pill role-${esc(r.reporterRole)}">${esc(r.reporterRole)}</span></div>
+          <div class="r-meta">From ${esc(r.reporterName)} (${esc(r.reporterEmail)}) · ${fmtDate(r.createdAt)}${r.propertyName ? ' · About: ' + esc(r.propertyName) : ''}${ownerLine}</div>
+          <div class="r-body">${esc(r.details)}</div>
+          ${r.status === 'resolved'
+            ? `${r.adminNote ? `<div class="r-note"><strong>Your reply:</strong> ${esc(r.adminNote)}</div>` : ''}<div class="r-foot">${reviewBtn}<button class="btn btn-ghost" onclick="resolveReport(${r.id}, 'open')">Reopen</button></div>`
+            : `<div class="r-foot"><textarea id="rn-${r.id}" maxlength="500" placeholder="Decision / reply to the reporter (optional)"></textarea>${reviewBtn}<button class="btn btn-approve" onclick="resolveReport(${r.id}, 'resolved')"><i class="fa-solid fa-check"></i> Mark resolved</button></div>`}
+        </div>`;
+      }).join('');
+    }
+
+    // Opens the listing review window with the student's report attached.
+    function reviewReportedListing(id, reportId) { openReview(id, false, reportId); }
+
+    async function resolveReport(id, status) {
+      const noteEl = document.getElementById('rn-' + id);
+      const note = noteEl ? noteEl.value.trim() : (reports.find(r => r.id === id) || {}).adminNote || '';
+      const data = await api(`/api/admin/reports/${id}/resolve`, { method: 'POST', body: JSON.stringify({ status, note }) });
+      if (!data.success) { toast(data.message || 'Could not update the report.', 'error'); return; }
+      toast(status === 'resolved' ? 'Report marked resolved.' : 'Report reopened.', 'success');
+      loadAll();
+    }
+
+    function setContactMessageFilter(filter) {
+      contactMessageFilter = filter;
+      document.querySelectorAll('#contact-message-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === filter));
+      renderContactMessages();
+    }
+
+    function renderContactMessages() {
+      const open = contactMessages.filter(m => m.status === 'open').length;
+      document.getElementById('c-contact-open').textContent = open;
+      document.getElementById('c-contact-resolved').textContent = contactMessages.length - open;
+      document.getElementById('c-contact-all').textContent = contactMessages.length;
+      const badge = document.getElementById('badge-contact-messages');
+      badge.textContent = open;
+      badge.style.display = open ? '' : 'none';
+
+      const query = (document.getElementById('contact-message-search')?.value || '').trim().toLowerCase();
+      const list = contactMessages.filter(m => contactMessageFilter === 'all' || m.status === contactMessageFilter)
+        .filter(m => !query || `${m.name} ${m.email} ${m.subject} ${m.propertyName} ${m.message}`.toLowerCase().includes(query));
+      const el = document.getElementById('contact-message-list');
+      if (!list.length) {
+        el.innerHTML = `<div class="empty-inline">${contactMessages.length ? 'No messages in this view.' : 'No Contact Us messages have been received yet.'}</div>`;
+        return;
+      }
+      el.innerHTML = list.map(m => {
+        const listing = m.propertyId ? listings.find(l => Number(l.id) === Number(m.propertyId)) : null;
+        const requestLabel = m.requestType === 'reactivation' ? 'Reactivation request' : 'General message';
+        const listingLine = m.propertyName
+          ? `<div class="r-meta">Property: <strong>${esc(m.propertyName)}</strong> · ID ${esc(m.propertyId)}</div>` : '';
+        const reviewButton = m.requestType === 'reactivation' && listing?.adminDisabledAt
+          ? `<button class="btn btn-review" onclick="openReview(${Number(listing.id)})"><i class="fa-solid fa-house-circle-check"></i> Review / reactivate listing</button>` : '';
+        const actions = m.status === 'open'
+          ? `${reviewButton}<button class="btn btn-approve" title="Moves this message to Resolved; it does not reactivate the property." onclick="updateContactMessageStatus(${Number(m.id)}, 'resolved', this)"><i class="fa-solid fa-check"></i> Mark resolved</button>`
+          : `<button class="btn btn-ghost" onclick="updateContactMessageStatus(${Number(m.id)}, 'open', this)">Reopen</button>`;
+        return `<div class="report-row">
+          <div class="r-head"><span class="r-cat">${esc(m.subject)}</span><span class="pill ${m.status === 'open' ? 'pending' : 'approved'}">${esc(m.status)}</span><span class="pill ${m.requestType === 'reactivation' ? 'role-owner' : ''}">${esc(requestLabel)}</span></div>
+          <div class="r-meta">From <strong>${esc(m.name)}</strong> (${esc(m.email)}) · ${fmtDate(m.createdAt)}</div>
+          ${listingLine}
+          <div class="r-body">${esc(m.message)}</div>
+          ${m.adminNote ? `<div class="r-note"><strong>Admin note:</strong> ${esc(m.adminNote)}</div>` : ''}
+          <div class="r-foot">${actions}</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function updateContactMessageStatus(id, status, button) {
+      const message = contactMessages.find(m => Number(m.id) === Number(id));
+      if (!message) { toast('Contact message not found. Refresh the page and try again.', 'error'); return; }
+      const originalHtml = button?.innerHTML || '';
+      if (button) { button.disabled = true; button.textContent = status === 'resolved' ? 'Saving…' : 'Reopening…'; }
+      try {
+        const data = await api(`/api/admin/contact-messages/${id}/status`, {
+          method: 'POST', body: JSON.stringify({ status })
+        });
+        if (!data.success) throw new Error(data.message || 'Could not update the contact message.');
+        message.status = status;
+        message.resolvedAt = status === 'resolved' ? new Date().toISOString() : null;
+        renderContactMessages();
+        toast(status === 'resolved'
+          ? 'Message moved to Resolved. This does not reactivate the property or send a reply.'
+          : 'Message moved back to Open.', 'success');
+      } catch (err) {
+        if (button) { button.disabled = false; button.innerHTML = originalHtml; }
+        toast(err.message === 'unauthorized' ? 'Your admin session expired. Please sign in again.' : (err.message || 'Could not update the contact message.'), 'error');
+      }
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem('df_user');
+      localStorage.removeItem('df_role');
+      window.location.href = 'index.html';
+    }
+
+    loadAll();
+
+;
+/* DormFinder notifications bell (shared by the student, owner and admin dashboards).
+ *
+ * It only READS data from the existing API routes (each dashboard passes a fetchItems function),
+ * and it remembers which notifications were read in this browser (localStorage).
+ * No backend or database changes are needed.
+ *
+ * Usage:
+ *   DFNotifications.init({
+ *     bell: '#dfnBell',                       // the bell button (its parent element becomes the anchor)
+ *     storageKey: 'student:' + email,         // read/unread is remembered per account
+ *     fetchItems: async () => [ { id, tone, icon, title, body, time, go } ],
+ *   });
+ */
+(function () {
+  'use strict';
+
+  var CSS = '' +
+    '.dfn-wrap{position:relative;display:inline-flex}' +
+    '.dfn-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#DC2626;color:#fff;font:700 0.68rem/18px "Plus Jakarta Sans",system-ui,sans-serif;text-align:center;border:2px solid #fff;box-sizing:content-box;pointer-events:none}' +
+    '.dfn-badge[hidden]{display:none}' +
+    '.dfn-bell-active{background:#EFF6FF!important;color:#2563EB!important;border-color:#bfdbfe!important}' +
+    '.dfn-panel{position:fixed;top:64px;right:12px;width:380px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 16px 40px rgba(15,23,42,0.18);z-index:990;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#0f172a;text-align:left;overflow:hidden}' +
+    '.dfn-panel[hidden]{display:none}' +
+    '.dfn-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 6px}' +
+    '.dfn-title{font-size:1.15rem;font-weight:800;letter-spacing:-0.01em}' +
+    '.dfn-markall{background:none;border:none;color:#2563EB;font:700 0.78rem "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;padding:4px 6px;border-radius:6px}' +
+    '.dfn-markall:hover:not(:disabled){background:#EFF6FF}' +
+    '.dfn-markall:disabled{color:#94a3b8;cursor:default}' +
+    '.dfn-tabs{display:flex;gap:6px;padding:4px 16px 10px}' +
+    '.dfn-tab{border:none;background:transparent;color:#475569;font:700 0.82rem "Plus Jakarta Sans",system-ui,sans-serif;padding:6px 14px;border-radius:999px;cursor:pointer}' +
+    '.dfn-tab:hover{background:#f1f5f9}' +
+    '.dfn-tab.active{background:#DBEAFE;color:#1d4ed8}' +
+    '.dfn-list{max-height:min(460px,65vh);overflow-y:auto;padding:0 8px 8px}' +
+    '.dfn-section{font-size:0.82rem;font-weight:800;color:#0f172a;padding:8px 8px 4px}' +
+    '.dfn-item{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:transparent;border:none;border-radius:10px;padding:8px;cursor:pointer;font-family:inherit;color:inherit}' +
+    '.dfn-item:hover,.dfn-item:focus-visible{background:#f1f5f9;outline:none}' +
+    '.dfn-ico{flex-shrink:0;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem}' +
+    '.dfn-ico.blue{background:#DBEAFE;color:#2563EB}.dfn-ico.green{background:#dcfce7;color:#16A34A}' +
+    '.dfn-ico.red{background:#fee2e2;color:#DC2626}.dfn-ico.yellow{background:#fef3c7;color:#b45309}' +
+    '.dfn-text{flex:1;min-width:0}' +
+    '.dfn-t{font-size:0.86rem;font-weight:700;line-height:1.35}' +
+    '.dfn-b{font-size:0.82rem;color:#475569;line-height:1.4;margin-top:1px;word-break:break-word}' +
+    '.dfn-time{font-size:0.74rem;font-weight:700;color:#64748b;margin-top:3px}' +
+    '.dfn-item.unread .dfn-time{color:#2563EB}' +
+    '.dfn-item.unread .dfn-t{font-weight:800}' +
+    '.dfn-dot{flex-shrink:0;width:10px;height:10px;border-radius:50%;background:#2563EB;align-self:center}' +
+    '.dfn-empty{padding:36px 20px;text-align:center;color:#64748b;font-size:0.86rem}' +
+    '.dfn-empty i{display:block;font-size:1.6rem;color:#94a3b8;margin-bottom:10px}' +
+    '.dfn-empty button{margin-top:10px;background:#2563EB;color:#fff;border:none;border-radius:8px;padding:7px 14px;font:700 0.8rem "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}' +
+    '@media (max-width:560px){.dfn-panel{left:12px;width:auto;max-width:none}}';
+
+  var MAX_ITEMS = 30;           // newest notifications shown
+  var SEED_DAYS = 7;            // first visit: older items start as "read" so the list is not flooded
+  var POLL_MS = 60000;
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // Server times look like "2026-11-25 04:10:00" (UTC)
+  function toDate(ts) {
+    if (!ts) return null;
+    var s = String(ts);
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) s = s.replace(' ', 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? '' : 'Z');
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function ago(d) {
+    if (!d) return '';
+    var sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
+    if (sec < 60) return 'Just now';
+    if (sec < 3600) return Math.floor(sec / 60) + 'm';
+    if (sec < 86400) return Math.floor(sec / 3600) + 'h';
+    if (sec < 604800) return Math.floor(sec / 86400) + 'd';
+    if (sec < 2592000) return Math.floor(sec / 604800) + 'w';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  var state = { opts: null, bell: null, wrap: null, panel: null, badge: null, items: [], read: null, markFetchedRead: false,
+                tab: 'all', status: 'idle', timer: null, storeKey: '', needsSeed: false };
+
+  function loadRead() {
+    try { var raw = localStorage.getItem(state.storeKey); return raw ? new Set(JSON.parse(raw)) : null; }
+    catch (e) { return null; }
+  }
+  function saveRead() {
+    try {
+      var arr = Array.from(state.read);
+      if (arr.length > 600) arr = arr.slice(arr.length - 600);
+      localStorage.setItem(state.storeKey, JSON.stringify(arr));
+    } catch (e) { /* storage can be blocked: notifications still work for this visit */ }
+  }
+
+  function unreadCount() {
+    var n = 0;
+    state.items.forEach(function (it) { if (!state.read.has(it.id)) n++; });
+    return n;
+  }
+
+  function updateBadge() {
+    var unread = unreadCount();
+    state.badge.hidden = unread === 0;
+    state.badge.textContent = unread > 99 ? '99+' : String(unread);
+    state.bell.setAttribute('aria-label', unread ? 'Notifications, ' + unread + ' unread' : 'Notifications');
+  }
+
+  function itemHtml(it) {
+    var unread = !state.read.has(it.id);
+    return '<button type="button" class="dfn-item' + (unread ? ' unread' : '') + '" data-id="' + esc(it.id) + '">' +
+      '<span class="dfn-ico ' + esc(it.tone || 'blue') + '"><i class="fa-solid ' + esc(it.icon || 'fa-bell') + '"></i></span>' +
+      '<span class="dfn-text"><div class="dfn-t">' + esc(it.title) + '</div>' +
+      (it.body ? '<div class="dfn-b">' + esc(it.body) + '</div>' : '') +
+      '<div class="dfn-time">' + esc(ago(it.date)) + '</div></span>' +
+      (unread ? '<span class="dfn-dot" aria-label="Unread"></span>' : '') + '</button>';
+  }
+
+  function render() {
+    updateBadge();
+    var p = state.panel;
+    if (p.hidden) return;
+    var unread = state.items.filter(function (i) { return !state.read.has(i.id); });
+    var read = state.items.filter(function (i) { return state.read.has(i.id); });
+    var html = '';
+
+    if (state.status === 'loading' && !state.items.length) {
+      html = '<div class="dfn-empty"><i class="fa-regular fa-bell"></i>Loading...</div>';
+    } else if (state.status === 'error' && !state.items.length) {
+      html = '<div class="dfn-empty"><i class="fa-solid fa-triangle-exclamation"></i>Could not load notifications.<br><button type="button" data-act="retry">Try again</button></div>';
+    } else if (state.tab === 'unread') {
+      html = unread.length ? unread.map(itemHtml).join('')
+        : '<div class="dfn-empty"><i class="fa-regular fa-circle-check"></i>You are all caught up.</div>';
+    } else if (!state.items.length) {
+      html = '<div class="dfn-empty"><i class="fa-regular fa-bell"></i>No notifications yet.</div>';
+    } else {
+      if (unread.length) html += '<div class="dfn-section">New</div>' + unread.map(itemHtml).join('');
+      if (read.length) html += '<div class="dfn-section">Earlier</div>' + read.map(itemHtml).join('');
+    }
+
+    var list = p.querySelector('.dfn-list');
+    list.innerHTML = html;
+    p.querySelector('.dfn-markall').disabled = unread.length === 0;
+    p.querySelectorAll('.dfn-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === state.tab); });
+  }
+  function refresh() {
+    if (!state.opts) return Promise.resolve();
+    if (!state.items.length) { state.status = 'loading'; render(); }
+    return Promise.resolve().then(state.opts.fetchItems).then(function (items) {
+      items = (items || []).filter(function (i) { return i && i.id; }).map(function (i) {
+        i.date = i.date || toDate(i.time); return i;
+      });
+      items.sort(function (a, b) { return (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0); });
+      state.items = items.slice(0, MAX_ITEMS);
+      if (state.markFetchedRead) {
+        state.items.forEach(function (item) { state.read.add(item.id); });
+        state.markFetchedRead = false;
+        saveRead();
+      }
+
+      if (state.needsSeed) {            // first visit on this browser
+        state.read = new Set();
+        var cutoff = Date.now() - SEED_DAYS * 86400000;
+        items.forEach(function (i) { if (!i.date || i.date.getTime() < cutoff) state.read.add(i.id); });
+        saveRead();
+        state.needsSeed = false;
+      }
+      state.status = 'ok';
+      render();
+    }).catch(function () {
+      state.status = 'error';
+      if (state.read === null) state.read = new Set();
+      render();
+    });
+  }
+
+  function markRead(id) { if (!state.read.has(id)) { state.read.add(id); saveRead(); } }
+
+  // Put the panel under the bell (right edges lined up)
+  function place() {
+    var r = state.bell.getBoundingClientRect();
+    state.panel.style.top = Math.round(r.bottom + 10) + 'px';
+    state.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    state.panel.hidden = false;
+    place();
+    state.bell.setAttribute('aria-expanded', 'true');
+    state.bell.classList.add('dfn-bell-active');
+    render();
+    refresh();
+  }
+  function close() {
+    state.panel.hidden = true;
+    state.bell.setAttribute('aria-expanded', 'false');
+    state.bell.classList.remove('dfn-bell-active');
+  }
+
+  function init(opts) {
+    var bell = typeof opts.bell === 'string' ? document.querySelector(opts.bell) : opts.bell;
+    if (!bell || state.opts) return;
+    state.opts = opts; state.bell = bell;
+    state.storeKey = 'df_notif_read_v1:' + (opts.storageKey || 'user');
+    state.read = loadRead();
+    state.needsSeed = state.read === null;
+    if (state.needsSeed) state.read = new Set();
+
+    var style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+
+    state.wrap = bell.parentElement; state.wrap.classList.add('dfn-wrap');
+    bell.setAttribute('aria-haspopup', 'true'); bell.setAttribute('aria-expanded', 'false');
+    bell.setAttribute('title', 'Notifications');
+
+    state.badge = document.createElement('span'); state.badge.className = 'dfn-badge'; state.badge.hidden = true;
+    bell.style.position = 'relative'; bell.appendChild(state.badge);
+
+    state.panel = document.createElement('div');
+    state.panel.className = 'dfn-panel'; state.panel.hidden = true;
+    state.panel.setAttribute('role', 'dialog'); state.panel.setAttribute('aria-label', 'Notifications');
+    state.panel.innerHTML =
+      '<div class="dfn-head"><div class="dfn-title">Notifications</div>' +
+      '<button type="button" class="dfn-markall" data-act="markall">Mark all as read</button></div>' +
+      '<div class="dfn-tabs"><button type="button" class="dfn-tab active" data-tab="all">All</button>' +
+      '<button type="button" class="dfn-tab" data-tab="unread">Unread</button></div>' +
+      '<div class="dfn-list"></div>';
+    document.body.appendChild(state.panel);   // page level, so the sidebar or top bar can never cover it
+
+    bell.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!state.panel.hidden) { close(); return; }
+      state.markFetchedRead = true;
+      state.items.forEach(function (item) { state.read.add(item.id); });
+      saveRead();
+      updateBadge();
+      open();
+    });
+    document.addEventListener('click', function (e) { if (!state.panel.hidden && !state.wrap.contains(e.target)) close(); });
+    window.addEventListener('resize', function () { if (!state.panel.hidden) place(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !state.panel.hidden) { close(); bell.focus(); } });
+
+    state.panel.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var tab = e.target.closest('.dfn-tab');
+      if (tab) { state.tab = tab.dataset.tab; render(); return; }
+      var act = e.target.closest('[data-act]');
+      if (act) {
+        if (act.dataset.act === 'markall') { state.items.forEach(function (i) { state.read.add(i.id); }); saveRead(); render(); }
+        if (act.dataset.act === 'retry') refresh();
+        return;
+      }
+      var el = e.target.closest('.dfn-item');
+      if (!el) return;
+      var it = state.items.filter(function (i) { return String(i.id) === el.dataset.id; })[0];
+      if (!it) return;
+      markRead(it.id); close(); updateBadge();
+      if (typeof it.go === 'function') it.go();
+    });
+
+    refresh();
+    state.timer = setInterval(function () { if (!document.hidden) refresh(); }, POLL_MS);
+  }
+
+  window.DFNotifications = { init: init, refresh: refresh };
+})();
+
+;
+    DFNotifications.init({
+      bell: '#dfnBell',
+      storageKey: 'admin:' + ((session && session.email) || 'admin'),
+      fetchItems: async () => {
+        const [p, r, c] = await Promise.all([api('/api/admin/properties'), api('/api/admin/reports'), api('/api/admin/commissions')]);
+        const items = [];
+        (p.properties || []).forEach(x => {
+          if (x.status === 'pending') items.push({ id: 'p' + x.id + ':pending', tone: 'yellow', icon: 'fa-house-circle-exclamation', title: 'Listing waiting for approval', body: x.name + ' by ' + x.owner_name + '.', time: x.createdAt, go: () => switchTab('listings') });
+        });
+        (r.reports || []).forEach(x => {
+          if (x.status === 'open') items.push({ id: 'rep' + x.id, tone: 'red', icon: 'fa-flag', title: 'New report from ' + x.reporterName, body: x.category + (x.propertyName ? ' · ' + x.propertyName : ''), time: x.createdAt, go: () => switchTab('reports') });
+        });
+        (c.commissions || []).forEach(x => {
+          if (x.status === 'paid') items.push({ id: 'c' + x.id + ':paid', tone: 'green', icon: 'fa-peso-sign', title: 'Commission paid', body: x.propertyName + ' · ₱' + Number(x.amount).toLocaleString(), time: x.paidAt || x.createdAt, go: () => switchTab('transactions') });
+        });
+        return items;
+      }
+    });
+
+
+</script>
+
+
+</body>
+</html>
+<script>
+/**
+ * ╔══════════════════════════════════════════════════════════╗
+ * ║   DormFinder — PREMIUM EFFECTS ENGINE                   ║
+ * ║   Particles · 3D Tilt · Animated Counters               ║
+ * ║   Cursor Glow · Page Transitions · Number Roll           ║
+ * ╚══════════════════════════════════════════════════════════╝
+ */
+
+(function DormFinderPremium() {
+  'use strict';
+
+  /* ── 1. CURSOR GLOW ───────────────────────────────────────── */
+  function initCursorGlow() {
+    // Only on non-touch devices
+    if ('ontouchstart' in window) return;
+    const glow = document.createElement('div');
+    glow.id = 'df-cursor-glow';
+    document.body.appendChild(glow);
+
+    let mx = -999, my = -999;
+    let cx = -999, cy = -999;
+    let raf;
+
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    document.addEventListener('mouseleave', () => { glow.style.opacity = '0'; });
+    document.addEventListener('mouseenter', () => { glow.style.opacity = '1'; });
+
+    function loop() {
+      cx += (mx - cx) * 0.1;
+      cy += (my - cy) * 0.1;
+      glow.style.left = cx + 'px';
+      glow.style.top  = cy + 'px';
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+
+  /* ── 2. PARTICLE CANVAS ───────────────────────────────────── */
+  function initParticles(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const count = window.innerWidth < 768 ? 36 : 72;
+    const particles = Array.from({ length: count }, () => createParticle(canvas));
+
+    function createParticle(canvas) {
+      return {
+        x:    Math.random() * canvas.width,
+        y:    Math.random() * canvas.height,
+        r:    Math.random() * 1.8 + 0.4,
+        vx:   (Math.random() - 0.5) * 0.35,
+        vy:   (Math.random() - 0.5) * 0.35,
+        alpha: Math.random() * 0.5 + 0.1,
+        hue:  Math.random() > 0.6 ? 220 : 43  // blue or gold
+      };
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.hue === 43
+          ? `rgba(255,201,40,${p.alpha})`
+          : `rgba(96,165,250,${p.alpha})`;
+        ctx.fill();
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x > canvas.width + 10)  p.x = -10;
+        if (p.y < -10) p.y = canvas.height + 10;
+        if (p.y > canvas.height + 10) p.y = -10;
+      });
+
+      // Draw connecting lines
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 110) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(96,165,250,${0.07 * (1 - dist / 110)})`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+
+  /* ── 3. ANIMATED NUMBER COUNTER ──────────────────────────── */
+  function animateCounter(el, target, duration) {
+    duration = duration || 1200;
+    const start  = performance.now();
+    const isDecimal = target % 1 !== 0;
+    const prefix = el.dataset.prefix || '';
+    const suffix = el.dataset.suffix || '';
+
+    function update(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const value = target * eased;
+      el.textContent = prefix + (isDecimal ? value.toFixed(1) : Math.round(value)) + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  function initCounters() {
+    const els = document.querySelectorAll('.stat-number, .stat-info .stat-value, .orv-score .n, .rv-score .n');
+    if (!els.length) return;
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        obs.unobserve(e.target);
+        const raw = e.target.textContent.replace(/[^0-9.]/g, '');
+        const target = parseFloat(raw);
+        if (!isNaN(target) && target > 0) {
+          // Store prefix/suffix from original text
+          const text = e.target.textContent;
+          const pre  = text.match(/^[^0-9]*/)?.[0] || '';
+          const suf  = text.match(/[^0-9.]*$/)?.[0] || '';
+          e.target.dataset.prefix = pre;
+          e.target.dataset.suffix = suf;
+          animateCounter(e.target, target, 1000 + Math.random() * 400);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    els.forEach(el => obs.observe(el));
+  }
+
+
+  /* ── 4. 3D CARD TILT ─────────────────────────────────────── */
+  function initTilt(selector) {
+    const cards = document.querySelectorAll(selector);
+    if (!cards.length || 'ontouchstart' in window) return;
+
+    cards.forEach(card => {
+      card.classList.add('df-tilt');
+
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const rotX = ((y - cy) / cy) * -6;   // max ±6°
+        const rotY = ((x - cx) / cx) *  6;
+        card.style.transform =
+          `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.025)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  }
+
+
+  /* ── 5. SCROLL-REVEAL (generic) ──────────────────────────── */
+  function initScrollReveal() {
+    const els = document.querySelectorAll('.df-reveal');
+    if (!els.length) return;
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach((e, i) => {
+        if (!e.isIntersecting) return;
+        setTimeout(() => {
+          e.target.style.opacity = '1';
+          e.target.style.transform = 'none';
+          e.target.style.filter = 'none';
+        }, i * 60);
+        obs.unobserve(e.target);
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+
+    els.forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.filter = 'blur(2px)';
+      el.style.transition = 'opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1), filter 0.5s';
+      obs.observe(el);
+    });
+  }
+
+
+  /* ── 6. STAT CARD STAGGER ON TAB SWITCH ─────────────────── */
+  function staggerCards(container) {
+    if (!container) return;
+    const cards = container.querySelectorAll(
+      '.stat-card, .dorm-card, .property-card, .rec-card, .orv-pcard, .row-item'
+    );
+    cards.forEach((c, i) => {
+      c.style.opacity = '0';
+      c.style.transform = 'translateY(16px)';
+      c.style.transition = `opacity 0.4s cubic-bezier(0.16,1,0.3,1), transform 0.4s cubic-bezier(0.16,1,0.3,1)`;
+      setTimeout(() => {
+        c.style.opacity = '1';
+        c.style.transform = 'none';
+      }, 60 + i * 55);
+    });
+  }
+
+
+  /* ── 7. BUTTON RIPPLE ────────────────────────────────────── */
+  function initRipple() {
+    document.addEventListener('click', e => {
+      const btn = e.target.closest(
+        '.btn-find-dorm, .btn-primary, .btn-hero-primary, .btn-submit-booking, ' +
+        '.btn-modal-submit, .bsb-btn, .btn-add-property, .btn-approve, ' +
+        '.btn-send, .btn-submit'
+      );
+      if (!btn) return;
+
+      const rect   = btn.getBoundingClientRect();
+      const size   = Math.max(rect.width, rect.height) * 2;
+      const x      = e.clientX - rect.left - size / 2;
+      const y      = e.clientY - rect.top  - size / 2;
+      const ripple = document.createElement('span');
+
+      ripple.style.cssText = `
+        position:absolute;
+        left:${x}px; top:${y}px;
+        width:${size}px; height:${size}px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.28);
+        transform:scale(0);
+        animation: df-ripple 0.55s ease-out forwards;
+        pointer-events:none;
+        z-index:10;
+      `;
+
+      // Inject keyframes once
+      if (!document.getElementById('df-ripple-kf')) {
+        const s = document.createElement('style');
+        s.id = 'df-ripple-kf';
+        s.textContent = `@keyframes df-ripple { to { transform:scale(1); opacity:0; } }`;
+        document.head.appendChild(s);
+      }
+
+      const pos = getComputedStyle(btn).position;
+      if (pos === 'static') btn.style.position = 'relative';
+      btn.style.overflow = 'hidden';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  }
+
+
+  /* ── 8. PAGE TRANSITION OVERLAY ──────────────────────────── */
+  function initPageTransitions() {
+    // Create overlay
+    const overlay = document.createElement('div');
+    overlay.id = 'df-transition-overlay';
+    overlay.style.cssText = `
+      position:fixed; inset:0; z-index:99999;
+      background: linear-gradient(135deg, #080F20, #111B30);
+      pointer-events:none;
+      opacity:0;
+      transition: opacity 0.28s cubic-bezier(0.16,1,0.3,1);
+    `;
+    document.body.appendChild(overlay);
+
+    // On internal link clicks — flash out
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript') ||
+          a.target === '_blank' || e.ctrlKey || e.metaKey) return;
+
+      // Only for relative .html links
+      if (href.includes('.html') || href === '/') {
+        e.preventDefault();
+        overlay.style.opacity = '1';
+        setTimeout(() => { window.location.href = href; }, 260);
+      }
+    });
+
+    // Fade in on page load
+    overlay.style.opacity = '1';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        overlay.style.opacity = '0';
+      });
+    });
+  }
+
+
+  /* ── 9. NOTIFICATION PING (bell icon) ────────────────────── */
+  function upgradeNotifBells() {
+    document.querySelectorAll('.dfn-wrap').forEach(wrap => {
+      if (wrap.querySelector('.notif-ping')) return;
+      const ping = document.createElement('div');
+      ping.className = 'notif-ping';
+      wrap.style.position = 'relative';
+      wrap.appendChild(ping);
+    });
+  }
+
+
+  /* ── 10. DASHBOARD — AUTO TILT + STAGGER AFTER TAB SWITCH ── */
+  function hookTabSwitches() {
+    // Find all switchTab / similar tab-switching calls
+    const originalSwitchTab = window.switchTab;
+    if (typeof originalSwitchTab === 'function') {
+      window.switchTab = function(tabId) {
+        originalSwitchTab(tabId);
+        const tab = document.getElementById('tab-' + tabId);
+        if (tab) {
+          setTimeout(() => {
+            staggerCards(tab);
+            initTilt('.dorm-card, .property-card, .stat-card');
+            initCounters();
+          }, 50);
+        }
+      };
+    }
+  }
+
+
+  /* ── 11. SECTION HEADER UNDERLINE ANIMATE ───────────────── */
+  function initSectionUnderlines() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('df-underline-visible');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.4 });
+
+    document.querySelectorAll('.section-title-sm h2').forEach(el => obs.observe(el));
+  }
+
+
+  /* ── 12. TILT SECTION TITLES (landing page) ─────────────── */
+  function initHeroWordByWord() {
+    const h1 = document.querySelector('.hero h1');
+    if (!h1) return;
+    // Already has animation; just ensure accent word glows
+    const accent = h1.querySelector('.accent');
+    if (accent) {
+      accent.style.display = 'inline-block';
+    }
+  }
+
+
+  /* ── INIT ─────────────────────────────────────────────────── */
+  function init() {
+    // Cursor glow (non-touch only, non-dashboard)
+    initCursorGlow();
+
+    // Page transition
+    initPageTransitions();
+
+    // Button ripple
+    initRipple();
+
+    // Particle canvas (landing page & browse page only)
+    if (document.getElementById('df-particles')) {
+      initParticles('df-particles');
+    }
+
+    // 3D tilt on cards
+    setTimeout(() => {
+      initTilt('.dorm-card, .property-card, .stat-card, .why-card, .prop-card');
+    }, 400);
+
+    // Animated counters
+    setTimeout(initCounters, 300);
+
+    // Scroll reveal for items with .df-reveal
+    initScrollReveal();
+
+    // Section underlines
+    initSectionUnderlines();
+
+    // Hero
+    initHeroWordByWord();
+
+    // Notification ping
+    upgradeNotifBells();
+
+    // Stagger initial visible cards
+    setTimeout(() => {
+      const activeTab = document.querySelector('.tab-view.active');
+      if (activeTab) staggerCards(activeTab);
+
+      // Also stagger cards not in tabs
+      staggerCards(document.querySelector('.featured-grid'));
+      staggerCards(document.querySelector('.why-grid'));
+      staggerCards(document.querySelector('.dorms-grid'));
+      staggerCards(document.querySelector('.stats-grid'));
+    }, 100);
+
+    // Hook tab switches
+    setTimeout(hookTabSwitches, 500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+
+</script>
