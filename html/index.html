@@ -398,6 +398,32 @@
 <!-- ══ SCRIPTS ════════════════════════════════════════════════ -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+const DF_SCC_COORDS = [10.24467, 123.79432];
+function addSccCampusMarker(map) {
+  const icon = L.divIcon({
+    className: 'scc-map-marker',
+    html: '<div class="scc-map-pin"><i class="fa-solid fa-graduation-cap"></i></div>',
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30]
+  });
+  const marker = L.marker(DF_SCC_COORDS, {
+    icon,
+    title: 'St. Cecilia’s College (SCC)',
+    alt: 'St. Cecilia’s College campus'
+  }).addTo(map);
+  marker.setZIndexOffset(1000);
+  marker.bindTooltip('SCC', {
+    permanent: true,
+    direction: 'right',
+    offset: [8, -18],
+    className: 'scc-name-tooltip'
+  });
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${DF_SCC_COORDS[0]},${DF_SCC_COORDS[1]}`;
+  marker.bindPopup(`<div class="df-area-popup"><strong>St. Cecilia’s College (SCC)</strong><span>Poblacion Ward II, Minglanilla</span><a href="${directions}" target="_blank" rel="noopener">Get directions to SCC →</a></div>`);
+  return marker;
+}
+
 /* ── HERO MAP ──────────────────────────────────────────────── */
 (function initHeroMap() {
   const DEFAULT_CENTER = [10.2475, 123.8000];
@@ -417,6 +443,7 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
   }).addTo(map);
+  addSccCampusMarker(map);
 
   const pinIcon = L.divIcon({
     className: '',
@@ -638,7 +665,7 @@
     .then(r => r.json())
     .then(data => {
       if (!data || !data.success) return;
-      const points = [];
+      const points = [DF_SCC_COORDS];
       data.properties.forEach(p => {
         const lat = parseFloat(p.lat), lon = parseFloat(p.lon);
         if (!isFinite(lat) || !isFinite(lon)) return;
@@ -760,6 +787,7 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
   }).addTo(map);
+  addSccCampusMarker(map);
 
   map.on('click', () => map.scrollWheelZoom.enable());
 
@@ -770,7 +798,7 @@
     .then(r => r.json())
     .then(data => {
       if (!data || !data.success) return;
-      const points = [];
+      const points = [DF_SCC_COORDS];
       data.properties.forEach(p => {
         const lat = parseFloat(p.lat), lon = parseFloat(p.lon);
         if (!isFinite(lat) || !isFinite(lon)) return;

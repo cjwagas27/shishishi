@@ -1,8 +1,11 @@
-from flask import Flask, request, jsonify, send_from_directory, abort, send_file
+from flask import Flask, request, jsonify, send_from_directory, abort, send_file, redirect
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 import os
+import base64
+import hashlib
+import hmac
 import webbrowser
 import json
 import uuid
@@ -79,12 +82,12 @@ def token_identity(required_role=None):
     return payload
 
 # ══════════════════════════════════════════════════════════════════════════
-# Ownership documents, monthly 3% commission prototype and reports
+# Ownership documents, monthly 3% commission payments and reports
 # ══════════════════════════════════════════════════════════════════════════
 COMMISSION_RATE = 0.03                 # 3% of the monthly room rent, billed each month
 MAX_DOC_BYTES = 5 * 1024 * 1024        # 5 MB per document
 DOC_TYPES = {'tct': 'TCT (land title)', 'valid_id': 'Valid ID'}
-PUBLIC_LISTING_SQL = "((NOT EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id) OR EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status IN ('paid','waived'))) AND (EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status='waived') OR EXISTS (SELECT 1 FROM monthly_commission_payments mcp WHERE mcp.property_id=p.id AND mcp.billing_month=strftime('%Y-%m','now','+8 hours') AND mcp.status='paid')))"
+PUBLIC_LISTING_SQL = "(EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status='waived') OR EXISTS (SELECT 1 FROM monthly_commission_payments mcp WHERE mcp.property_id=p.id AND mcp.billing_month=strftime('%Y-%m','now','+8 hours') AND mcp.status='paid'))"
 REPORT_CATEGORIES = [
     'Suspicious or fake listing', 'Wrong price or details', 'Scam or fraud attempt',
     'Rude or unsafe behavior', 'Bug or technical problem', 'Other'
@@ -98,8 +101,11 @@ LEGACY_UPLOAD_DIR = os.path.join(BASE_DIR, 'private_uploads')   # still blocked 
 
 def _load_env_file():
     """Tiny .env reader so we do not need python-dotenv. Real environment variables win."""
-    # Accept '.env' or 'env' (Windows often drops the leading dot)
-    path = next((p for p in (os.path.join(BASE_DIR, '.env'), os.path.join(BASE_DIR, 'env')) if os.path.isfile(p)), None)
+    # Keep local secrets beside the database files; retain root fallbacks for older setups.
+    candidates = (
+        os.path.join(DATABASE_DIR, '.env'), os.path.join(DATABASE_DIR, 'env'),
+        os.path.join(BASE_DIR, '.env'), os.path.join(BASE_DIR, 'env'))
+    path = next((p for p in candidates if os.path.isfile(p)), None)
     if not path:
         return
     with open(path, encoding='utf-8') as f:
@@ -116,6 +122,54 @@ _load_env_file()
 GCASH_ACCOUNT_NAME = os.environ.get('DORMFINDER_GCASH_NAME', '').strip()
 GCASH_MOBILE_NUMBER = os.environ.get('DORMFINDER_GCASH_NUMBER', '').strip()
 GCASH_QR_URL = os.environ.get('DORMFINDER_GCASH_QR_URL', '').strip()
+PAYMONGO_SECRET_KEY = os.environ.get('DORMFINDER_PAYMONGO_SECRET_KEY', '').strip()
+PUBLIC_APP_URL = os.environ.get('DORMFINDER_PUBLIC_URL', 'http://127.0.0.1:5000').strip().rstrip('/')
+
+def paymongo_request(method, path, payload=None):
+    if not PAYMONGO_SECRET_KEY:
+        raise RuntimeError('PayMongo is not configured. Add DORMFINDER_PAYMONGO_SECRET_KEY to database/.env.')
+    body = json.dumps(payload).encode('utf-8') if payload is not None else None
+    authorization = base64.b64encode((PAYMONGO_SECRET_KEY + ':').encode('utf-8')).decode('ascii')
+    req = urllib.request.Request(
+        'https://api.paymongo.com/v2/' + path.lstrip('/'),
+        data=body,
+        headers={'Authorization': 'Basic ' + authorization, 'Content-Type': 'application/json'},
+        method=method.upper())
+    try:
+        with urllib.request.urlopen(req, timeout=25) as response:
+            return json.loads(response.read().decode('utf-8'))
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode('utf-8'))
+            errors = detail.get('errors') or []
+            message = errors[0].get('detail') if errors else ''
+        except (ValueError, UnicodeDecodeError):
+            message = ''
+        raise ValueError(message or 'PayMongo could not process the checkout request.') from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError('Could not connect to PayMongo. Check the server internet connection.') from exc
+
+def paymongo_paid_payment(session, expected_amount):
+    data = session.get('data') or {}
+    attrs = data.get('attributes') or {}
+    if attrs.get('currency', 'PHP').upper() != 'PHP':
+        return None
+    # This app creates each referenced Checkout Session with GCash as its only method.
+    # PayMongo may omit payment_method_types from a retrieved session, so don't reject
+    # an otherwise verified paid payment just because that optional field is absent.
+    method_types = attrs.get('payment_method_types')
+    if method_types and 'gcash' not in method_types:
+        return None
+    payments = attrs.get('payments') or []
+    for payment in payments:
+        payment_attrs = payment.get('attributes') or payment
+        if payment_attrs.get('status') == 'paid' and int(payment_attrs.get('amount') or 0) == expected_amount:
+            if payment_attrs.get('currency', 'PHP').upper() == 'PHP':
+                return payment
+    intent_attrs = attrs.get('payment_intent', {}).get('attributes') or {}
+    if intent_attrs.get('status') == 'succeeded' and int(intent_attrs.get('amount') or 0) == expected_amount:
+        return {'id': '', 'attributes': {'status': 'paid', 'amount': expected_amount}}
+    return None
 
 def property_room_rent_total(conn, property_id):
     """Sum each priced, non-legacy room once; commission is not multiplied by capacity."""
@@ -235,6 +289,12 @@ def register_extras(app, DB_NAME, admin_required):
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(property_id, billing_month)
         )''')
+        for column in ('paymongo_checkout_id TEXT', 'paymongo_checkout_url TEXT',
+                       'paymongo_reference TEXT', 'paymongo_payment_id TEXT'):
+            try:
+                c.execute('ALTER TABLE monthly_commission_payments ADD COLUMN ' + column)
+            except sqlite3.OperationalError:
+                pass
         c.execute('CREATE INDEX IF NOT EXISTS idx_monthly_commission_owner ON monthly_commission_payments(owner_email, billing_month)')
         c.execute("UPDATE commissions SET rate=?,amount=ROUND(rent_amount*?,2) WHERE status IN ('unpaid','for verification')",
                   (COMMISSION_RATE, COMMISSION_RATE))
@@ -364,7 +424,11 @@ def register_extras(app, DB_NAME, admin_required):
                 'rent': commission_number(r['rent_amount']), 'rate': commission_number(r['rate']),
                 'amount': commission_number(r['amount']), 'status': r['status'],
                 'method': r['payment_method'] or '', 'paymentDate': r['payment_date'] or '',
-                'paidAt': r['paid_at'], 'createdAt': r['created_at']}
+                'paidAt': r['paid_at'], 'createdAt': r['created_at'],
+                'paymentReference': r['paymongo_reference'] or '',
+                'paymentId': r['paymongo_payment_id'] or '',
+                'paymongoCheckoutId': r['paymongo_checkout_id'] or '',
+                'checkoutPending': bool(r['paymongo_checkout_id'] and r['status'] != 'paid')}
 
     @app.route('/api/commissions', methods=['GET'])
     def list_owner_commissions():
@@ -384,6 +448,12 @@ def register_extras(app, DB_NAME, admin_required):
                 WHERE lower(owner_email)=lower(?) AND billing_month<=?
                 ORDER BY billing_month ASC,id ASC''', (email, month)).fetchall()
             for cycle in cycles:
+                reconcile_paymongo_monthly_cycle(conn, cycle)
+            if cycles:
+                cycles = conn.execute('''SELECT * FROM monthly_commission_payments
+                    WHERE lower(owner_email)=lower(?) AND billing_month<=?
+                    ORDER BY billing_month ASC,id ASC''', (email, month)).fetchall()
+            for cycle in cycles:
                 key = str(cycle['property_id'])
                 existing = monthly.get(key)
                 if existing is None or (existing['status'] == 'paid' and cycle['status'] == 'unpaid'):
@@ -398,6 +468,8 @@ def register_extras(app, DB_NAME, admin_required):
             return jsonify({'success': True, 'commissions': out, 'monthlyPayments': monthly, 'billingMonth': month,
                             'gcashAccount': {'accountName': account['gcash_account_name'] or '', 'mobileNumber': account['gcash_mobile'] or ''} if account else {'accountName':'','mobileNumber':''},
                             'documents': docs, 'rate': COMMISSION_RATE,
+                            'paymongoEnabled': bool(PAYMONGO_SECRET_KEY),
+                            'paymongoMode': 'test' if PAYMONGO_SECRET_KEY.startswith('sk_test_') else 'live',
                             'gcash': {'accountName': GCASH_ACCOUNT_NAME, 'mobileNumber': GCASH_MOBILE_NUMBER, 'qrUrl': GCASH_QR_URL}})
         finally:
             conn.close()
@@ -439,6 +511,8 @@ def register_extras(app, DB_NAME, admin_required):
             result['gcashAccountName'] = account['gcash_account_name'] or '' if account else ''
             result['gcashMobileNumber'] = account['gcash_mobile'] or '' if account else ''
             result['billingMonth'] = month
+            result['paymongoEnabled'] = bool(PAYMONGO_SECRET_KEY)
+            result['paymongoMode'] = 'test' if PAYMONGO_SECRET_KEY.startswith('sk_test_') else 'live'
             return jsonify({'success': True, 'commission': result})
         finally: conn.close()
 
@@ -470,10 +544,12 @@ def register_extras(app, DB_NAME, admin_required):
     def owner_pay_monthly_commission(cycle_id):
         identity = token_identity('owner')
         if not identity: return jsonify({'success': False, 'message': 'Owner sign-in required.'}), 401
+        if not PAYMONGO_SECRET_KEY:
+            return jsonify({'success': False, 'message': 'PayMongo is not configured. Add your secret test key to database/.env.'}), 503
         conn = db()
         try:
             month = billing_month_now()
-            row = conn.execute('''SELECT c.*,p.status property_status,p.archived_at,u.gcash_mobile
+            row = conn.execute('''SELECT c.*,p.status property_status,p.archived_at,u.fullname AS owner_fullname
                 FROM monthly_commission_payments c JOIN properties p ON p.id=c.property_id
                 JOIN users u ON lower(u.email)=lower(c.owner_email)
                 WHERE c.id=? AND lower(c.owner_email)=lower(?) AND c.billing_month<=?''',
@@ -481,31 +557,139 @@ def register_extras(app, DB_NAME, admin_required):
             if not row: return jsonify({'success': False, 'message': 'This month’s commission payment was not found.'}), 404
             if row['property_status'] != 'approved' or row['archived_at']:
                 return jsonify({'success': False, 'message': 'Only active, approved properties have a monthly payment due.'}), 409
-            if not row['gcash_mobile']:
-                return jsonify({'success': False, 'message': 'Link your GCash account before marking this payment paid.'}), 409
             if row['status'] == 'paid':
-                return jsonify({'success': False, 'message': 'This month is already marked as paid.'}), 409
-            payment_date = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d')
-            cur = conn.execute('''UPDATE monthly_commission_payments SET status='paid',payment_method='gcash_prototype',
-                payment_date=?,paid_at=datetime('now') WHERE id=? AND status='unpaid' ''', (payment_date, cycle_id))
-            if cur.rowcount != 1:
-                return jsonify({'success': False, 'message': 'This monthly payment was already updated.'}), 409
-            # Preserve the existing first-publication rule: initial approved listings become public after the first simulated payment.
+                return jsonify({'success': True, 'paid': True, 'message': 'This month is already paid.'})
+            reference = row['paymongo_reference'] or ('DFCOM-' + uuid.uuid4().hex.upper())
+            if row['paymongo_checkout_id'] and row['paymongo_checkout_url']:
+                try:
+                    existing = paymongo_request('GET', 'checkout_sessions/' + row['paymongo_checkout_id'])
+                    payment = paymongo_paid_payment(existing, int(round(float(row['amount']) * 100)))
+                    if payment:
+                        paymongo_session = existing.get('data') or {}
+                        paymongo_attrs = paymongo_session.get('attributes') or {}
+                        if paymongo_attrs.get('reference_number') != reference:
+                            return jsonify({'success': False, 'message': 'Payment reference did not match this commission.'}), 409
+                        _record_verified_paymongo_payment(conn, row, reference, payment)
+                        return jsonify({'success': True, 'paid': True, 'message': 'GCash payment confirmed.'})
+                    existing_attrs = (existing.get('data') or {}).get('attributes') or {}
+                    if existing_attrs.get('status') != 'expired':
+                        billing = existing_attrs.get('billing') or {}
+                        if billing.get('name') == (row['owner_fullname'] or row['owner_email']) and billing.get('email') == row['owner_email']:
+                            return jsonify({'success': True, 'paid': False, 'checkoutUrl': row['paymongo_checkout_url']})
+                        # Replace an older session that was created without the owner's billing name.
+                        try:
+                            paymongo_request('POST', 'checkout_sessions/' + row['paymongo_checkout_id'] + '/expire')
+                        except (RuntimeError, ValueError):
+                            return jsonify({'success': False, 'message': 'The previous PayMongo checkout is still active. Close it and try again shortly so we can create one with your owner name.'}), 409
+                    reference = 'DFCOM-' + uuid.uuid4().hex.upper()
+                except (RuntimeError, ValueError):
+                    # A previous session may have expired or been removed; start a fresh one below.
+                    reference = 'DFCOM-' + uuid.uuid4().hex.upper()
+            amount_centavos = int(round(float(row['amount']) * 100))
+            if amount_centavos < 100 or amount_centavos > 10000000:
+                return jsonify({'success': False, 'message': 'GCash checkout accepts commission amounts from ₱1 to ₱100,000.'}), 400
+            cancel_url = PUBLIC_APP_URL + '/owner-dashboard.html?paymongo=cancelled'
+            success_url = PUBLIC_APP_URL + '/api/paymongo/return?reference=' + urllib.parse.quote(reference)
+            payload = {'data': {'attributes': {
+                'line_items': [{'name': f"{row['property_name']} monthly listing commission ({row['billing_month']})",
+                                'amount': amount_centavos, 'currency': 'PHP', 'quantity': 1}],
+                'payment_method_types': ['gcash'],
+                'billing': {'name': row['owner_fullname'] or row['owner_email'], 'email': row['owner_email']},
+                'description': f"DormFinder monthly listing commission for {row['property_name']}",
+                'success_url': success_url,
+                'cancel_url': cancel_url,
+                'reference_number': reference,
+                'send_email_receipt': True,
+                'metadata': {'commission_payment_id': str(cycle_id), 'owner_email': row['owner_email']}
+            }}}
+            result = paymongo_request('POST', 'checkout_sessions', payload)
+            checkout = result.get('data') or {}
+            checkout_attrs = checkout.get('attributes') or {}
+            checkout_url = checkout_attrs.get('checkout_url')
+            checkout_id = checkout.get('id')
+            if not checkout_url or not checkout_id:
+                return jsonify({'success': False, 'message': 'PayMongo did not return a checkout link.'}), 502
+            conn.execute('''UPDATE monthly_commission_payments SET payment_method='gcash',
+                paymongo_checkout_id=?,paymongo_checkout_url=?,paymongo_reference=? WHERE id=? AND status!='paid' ''',
+                (checkout_id, checkout_url, reference, cycle_id))
+            conn.commit()
+            return jsonify({'success': True, 'paid': False, 'checkoutUrl': checkout_url})
+        except (RuntimeError, ValueError) as exc:
+            return jsonify({'success': False, 'message': str(exc)}), 502
+        finally: conn.close()
+
+    def _record_verified_paymongo_payment(conn, row, reference, payment):
+        payment_id = payment.get('id') or ''
+        payment_date = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d')
+        cur = conn.execute('''UPDATE monthly_commission_payments SET status='paid',payment_method='gcash',
+            paymongo_reference=?,paymongo_payment_id=?,payment_date=?,paid_at=datetime('now')
+            WHERE id=? AND status!='paid' ''',
+            (reference, payment_id, payment_date, row['id']))
+        if cur.rowcount:
             legacy = conn.execute('SELECT status FROM commissions WHERE property_id=?', (row['property_id'],)).fetchone()
             if legacy and legacy['status'] != 'paid':
                 conn.execute('''UPDATE commissions SET status='paid',payment_method='gcash',
-                    reference=?,receipt_number=?,payment_amount=?,payment_date=?,paid_at=datetime('now')
+                    reference=?,reference_number=?,receipt_number=?,payment_amount=?,payment_date=?,paid_at=datetime('now')
                     WHERE property_id=? AND status!='paid' ''',
-                    (f"DEMO-{month}-{cycle_id}", f"DEMO-{month}-{cycle_id}", row['amount'], payment_date, row['property_id']))
-            conn.commit()
-            return jsonify({'success': True, 'message': 'Marked paid in the prototype. No GCash charge was made.'})
-        finally: conn.close()
+                    (reference, reference, payment_id or reference, row['amount'], payment_date, row['property_id']))
+        conn.commit()
+
+    def reconcile_paymongo_monthly_cycle(conn, row):
+        """Refresh a pending checkout from PayMongo so returns and dashboard refreshes converge."""
+        if row['status'] == 'paid' or not row['paymongo_checkout_id'] or not row['paymongo_reference']:
+            return False
+        try:
+            result = paymongo_request('GET', 'checkout_sessions/' + row['paymongo_checkout_id'])
+        except (RuntimeError, ValueError) as exc:
+            app.logger.warning('PayMongo monthly payment reconciliation failed (%s): %s', type(exc).__name__, exc)
+            return False
+        checkout = result.get('data') or {}
+        attrs = checkout.get('attributes') or {}
+        if checkout.get('id') != row['paymongo_checkout_id'] or attrs.get('reference_number') != row['paymongo_reference']:
+            return False
+        payment = paymongo_paid_payment(result, int(round(float(row['amount']) * 100)))
+        if not payment:
+            app.logger.info('PayMongo checkout returned without a matching paid GCash amount for the monthly commission.')
+            return False
+        _record_verified_paymongo_payment(conn, row, row['paymongo_reference'], payment)
+        return True
+
+    @app.route('/api/paymongo/return')
+    def paymongo_checkout_return():
+        reference = (request.args.get('reference') or '').strip()
+        if not reference:
+            return redirect('/owner-dashboard.html?paymongo=unverified')
+        conn = db()
+        try:
+            row = conn.execute('SELECT * FROM monthly_commission_payments WHERE paymongo_reference=?',
+                               (reference,)).fetchone()
+            if not row or not row['paymongo_checkout_id']:
+                return redirect('/owner-dashboard.html?paymongo=unverified')
+            if row['status'] == 'paid':
+                return redirect('/owner-dashboard.html?paymongo=paid')
+            result = paymongo_request('GET', 'checkout_sessions/' + row['paymongo_checkout_id'])
+            checkout = result.get('data') or {}
+            attrs = checkout.get('attributes') or {}
+            if checkout.get('id') != row['paymongo_checkout_id'] or attrs.get('reference_number') != reference:
+                return redirect('/owner-dashboard.html?paymongo=unverified')
+            payment = paymongo_paid_payment(result, int(round(float(row['amount']) * 100)))
+            if not payment:
+                # The success redirect can beat PayMongo's payment status update by a few seconds.
+                # Leave the record pending; owner/admin dashboard refreshes will reconcile it.
+                return redirect('/owner-dashboard.html?paymongo=pending&reference=' + urllib.parse.quote(reference, safe=''))
+            _record_verified_paymongo_payment(conn, row, reference, payment)
+            return redirect('/owner-dashboard.html?paymongo=paid')
+        except (RuntimeError, ValueError) as exc:
+            app.logger.warning('PayMongo return verification failed (%s): %s', type(exc).__name__, exc)
+            return redirect('/owner-dashboard.html?paymongo=verify&reference=' + urllib.parse.quote(reference, safe=''))
+        finally:
+            conn.close()
 
     @app.route('/api/commissions/<int:com_id>/verification', methods=['POST'])
     def owner_submit_commission_verification(com_id):
         identity = token_identity('owner')
         if not identity: return jsonify({'success': False, 'message': 'Owner sign-in required.'}), 401
-        return jsonify({'success': False, 'message': 'Reference submission is no longer used. Open this month’s GCash prototype payment instead.'}), 410
+        return jsonify({'success': False, 'message': 'Reference submission is no longer used. Open this month’s PayMongo GCash checkout instead.'}), 410
 
     # ── Reports (students and owners) ─────────────────────────────────────
     @app.route('/api/reports', methods=['POST'])
@@ -640,6 +824,12 @@ def register_extras(app, DB_NAME, admin_required):
             rows = conn.execute('''SELECT c.*,u.fullname,u.gcash_account_name,u.gcash_mobile
                 FROM monthly_commission_payments c LEFT JOIN users u ON lower(u.email)=lower(c.owner_email)
                 ORDER BY c.billing_month DESC,c.id DESC''').fetchall()
+            for row in rows:
+                reconcile_paymongo_monthly_cycle(conn, row)
+            if rows:
+                rows = conn.execute('''SELECT c.*,u.fullname,u.gcash_account_name,u.gcash_mobile
+                    FROM monthly_commission_payments c LEFT JOIN users u ON lower(u.email)=lower(c.owner_email)
+                    ORDER BY c.billing_month DESC,c.id DESC''').fetchall()
             payments = []
             for row in rows:
                 item = monthly_cycle_to_dict(row)
@@ -1475,8 +1665,6 @@ def saved_properties_api():
                 JOIN users owner ON lower(owner.email)=lower(p.owner_email)
                 WHERE s.student_email=? AND p.status='approved' AND p.archived_at IS NULL AND p.deleted_at IS NULL AND p.admin_disabled_at IS NULL
                   AND COALESCE(owner.active,1)=1 AND owner.archived_at IS NULL
-                  AND (NOT EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id) OR EXISTS
-                    (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status IN ('paid','waived')))
                   AND (EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status='waived') OR EXISTS
                     (SELECT 1 FROM monthly_commission_payments mcp WHERE mcp.property_id=p.id AND mcp.billing_month=strftime('%Y-%m','now','+8 hours') AND mcp.status='paid'))
                 ORDER BY s.created_at DESC''', (email,)).fetchall()
@@ -1487,8 +1675,6 @@ def saved_properties_api():
         if request.method == 'POST':
             prop = conn.execute("""SELECT p.id FROM properties p JOIN users o ON lower(o.email)=lower(p.owner_email)
                 WHERE p.id=? AND p.status='approved' AND p.archived_at IS NULL AND p.deleted_at IS NULL AND p.admin_disabled_at IS NULL AND COALESCE(o.active,1)=1 AND o.archived_at IS NULL
-                  AND (NOT EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id) OR EXISTS
-                    (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status IN ('paid','waived')))
                   AND (EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status='waived') OR EXISTS
                     (SELECT 1 FROM monthly_commission_payments mcp WHERE mcp.property_id=p.id AND mcp.billing_month=strftime('%Y-%m','now','+8 hours') AND mcp.status='paid'))""", (prop_id,)).fetchone()
             if not prop: return jsonify({'success': False, 'message': 'Property is not available to save.'}), 404
@@ -2265,10 +2451,8 @@ def create_booking():
         status_label = 'pending' if existing_booking[1] == 'pending' else 'approved'
         return jsonify({'success': False, 'message': f'You already have a {status_label} booking request for {existing_booking[0]}. Resolve that request before booking another property.'}), 409
     cursor.execute('''SELECT p.status,p.archived_at,p.owner_email,p.name,COALESCE(u.active,1),u.archived_at,
-        CASE WHEN ((NOT EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id) OR EXISTS
-          (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status IN ('paid','waived')))
-          AND (EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status='waived') OR EXISTS
-          (SELECT 1 FROM monthly_commission_payments mcp WHERE mcp.property_id=p.id AND mcp.billing_month=strftime('%Y-%m','now','+8 hours') AND mcp.status='paid'))) THEN 1 ELSE 0 END,
+        CASE WHEN (EXISTS (SELECT 1 FROM commissions c WHERE c.property_id=p.id AND c.status='waived') OR EXISTS
+          (SELECT 1 FROM monthly_commission_payments mcp WHERE mcp.property_id=p.id AND mcp.billing_month=strftime('%Y-%m','now','+8 hours') AND mcp.status='paid')) THEN 1 ELSE 0 END,
         p.admin_disabled_at
         FROM properties p LEFT JOIN users u ON lower(u.email)=lower(p.owner_email) WHERE p.id=? AND p.deleted_at IS NULL''', (property_id,))
     prop_row = cursor.fetchone()

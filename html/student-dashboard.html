@@ -339,6 +339,11 @@
               <div class="detail-section-title"><i class="fa-solid fa-location-dot"></i> Location</div>
               <div class="detail-map-box">
                 <div id="sdMap" style="width:100%;height:100%;"></div>
+                <div class="campus-map-legend" aria-label="Map legend">
+                  <span><i class="legend-dorm"></i> Dorm</span>
+                  <span><i class="fa-solid fa-graduation-cap legend-scc"></i> SCC · St. Cecilia’s College</span>
+                  <span id="sdCampusDistance">Approximate distance</span>
+                </div>
                 <a id="sdMapLink" href="https://www.openstreetmap.org/?mlat=10.255&mlon=123.780#map=14/10.255/123.780" target="_blank" rel="noopener" class="btn-open-maps">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Maps
                 </a>
@@ -716,7 +721,25 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // ── Shared map helper: one Leaflet map per container, pin follows the selected property ──
+    // SCC is St. Cecilia's College, Poblacion Ward II, Minglanilla.
+    const SCC_LOCATION = { lat: 10.24467, lon: 123.79432 };
+    function dfDistanceToSccKm(lat, lon) {
+      if (lat == null || lon == null || lat === '' || lon === '') return null;
+      lat = Number(lat); lon = Number(lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+      const rad = value => value * Math.PI / 180;
+      const dLat = rad(SCC_LOCATION.lat - lat), dLon = rad(SCC_LOCATION.lon - lon);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(SCC_LOCATION.lat)) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function dfSccDistanceLabel(lat, lon) {
+      const distance = dfDistanceToSccKm(lat, lon);
+      if (distance == null) return '';
+      const value = distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`;
+      return `Approx. ${value} from SCC`;
+    }
+
+    // ── Property map shows both the dorm and the fixed SCC campus pin ──
     const _dfDetailMaps = {};
     function dfShowPropertyMap(containerId, lat, lon, name) {
       const el = document.getElementById(containerId);
@@ -734,15 +757,27 @@
         const icon = L.divIcon({ className: '', html: '<div class="df-pin"></div>',
           iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -30] });
         const marker = L.marker([lat, lon], { icon }).addTo(map);
+        const sccIcon = L.divIcon({ className: 'df-campus-marker',
+          html: '<div class="df-campus-pin"><i class="fa-solid fa-graduation-cap"></i></div>',
+          iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -30] });
+        const campusMarker = L.marker([SCC_LOCATION.lat, SCC_LOCATION.lon], {
+          icon: sccIcon, title: 'St. Cecilia’s College (SCC)', alt: 'St. Cecilia’s College campus'
+        }).addTo(map);
+        campusMarker.setZIndexOffset(1000);
+        campusMarker.bindTooltip('SCC', {
+          permanent: true, direction: 'right', offset: [8, -18], className: 'df-scc-name-tooltip'
+        });
+        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${SCC_LOCATION.lat},${SCC_LOCATION.lon}`;
+        campusMarker.bindPopup(`<strong>St. Cecilia’s College (SCC)</strong><br>Poblacion Ward II, Minglanilla<br><a href="${directionsUrl}" target="_blank" rel="noopener">Get directions to SCC</a>`);
         map.on('click', () => map.scrollWheelZoom.enable());
         // The map lives in a hidden tab until a property is opened, so resize it when it appears
         if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(el);
-        m = _dfDetailMaps[containerId] = { map, marker };
+        m = _dfDetailMaps[containerId] = { map, marker, campusMarker };
       }
       m.marker.setLatLng([lat, lon]);
       m.marker.unbindTooltip();
       if (name) m.marker.bindTooltip(name, { direction: 'top', offset: [0, -30] });
-      m.map.setView([lat, lon], 16);
+      m.map.fitBounds([[lat, lon], [SCC_LOCATION.lat, SCC_LOCATION.lon]], { padding: [28, 28], maxZoom: 15 });
       setTimeout(() => m.map.invalidateSize(), 80);
     }
     let studentBookings = [];
@@ -1831,6 +1866,7 @@
               </div>
               <span class="dorm-type-chip">${p.type || 'Dormitory'}</span>
               <div class="dorm-location"><i class="fa-solid fa-location-dot"></i> ${_dfLocationLabel(p)}</div>
+              ${dfSccDistanceLabel(p.lat, p.lon) ? `<div class="scc-distance"><i class="fa-solid fa-graduation-cap"></i> ${dfSccDistanceLabel(p.lat, p.lon)}</div>` : ''}
               <div class="dorm-footer-info">
                 <div>
                   <div class="dorm-price">${p.rent}<span>/mo</span></div>
@@ -1869,6 +1905,7 @@
       const mapLat = parseFloat(p.lat) || 10.2480;
       const mapLon = parseFloat(p.lon) || 123.7850;
       dfShowPropertyMap('sdMap', mapLat, mapLon, p.name);
+      document.getElementById('sdCampusDistance').textContent = dfSccDistanceLabel(p.lat, p.lon) || 'SCC campus pin';
       document.getElementById('sdMapLink').href = `https://www.openstreetmap.org/?mlat=${mapLat}&mlon=${mapLon}#map=17/${mapLat}/${mapLon}`;
 
       const ownerName = p.owner_name || (p.owner_email ? p.owner_email.split('@')[0] : 'Property Owner');

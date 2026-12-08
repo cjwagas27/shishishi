@@ -234,7 +234,7 @@
       <div id="tab-transactions" class="tab-view">
         <div class="dash-header-row">
           <div class="dash-title-area">
-            <p>Monthly GCash 3% commission · simulated payment prototype</p>
+            <p>Monthly 3% listing commission · PayMongo GCash checkout</p>
             <h1>Transactions</h1>
           </div>
           <div class="tx-actions">
@@ -262,10 +262,10 @@
         </div>
         <div class="method-line" id="tx-methods"></div>
         <h2 style="font-size:1.05rem;font-weight:800;color:#0f172a;margin:1rem 0 .5rem">Monthly payment records</h2>
-        <p class="method-line">Owner payments are simulated. No GCash transfer or automatic charge occurs.</p>
+        <p class="method-line">Only GCash is accepted for monthly commission payments. Paid status is recorded after PayMongo confirms the transaction.</p>
         <div class="table-card" id="monthlyPaymentTableCard"><div class="table-wrap">
           <table>
-            <thead><tr><th>Billing month</th><th>Owner</th><th>Property</th><th>Monthly room rent</th><th>Commission · 3%</th><th>Linked GCash</th><th>Status</th><th>Payment date</th></tr></thead>
+            <thead><tr><th>Billing month</th><th>Owner</th><th>Property</th><th>Monthly room rent</th><th>Commission · 3%</th><th>Payment method</th><th>PayMongo reference</th><th>Status</th><th>Payment date</th></tr></thead>
             <tbody id="monthly-tx-tbody"></tbody>
           </table>
         </div></div>
@@ -417,7 +417,7 @@
 
   <div class="modal-backdrop" id="bulkCommissionStatusModal" onclick="if(event.target===this)closeBulkCommissionStatus()" aria-hidden="true">
     <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bulkCommissionStatusTitle" style="max-width:1120px">
-      <div class="modal-header-row"><div><h3 id="bulkCommissionStatusTitle">Manage earlier commission records</h3><div class="modal-sub">These are earlier listing-level records. Current monthly prototype payments are listed separately below.</div></div><button class="modal-close-btn" onclick="closeBulkCommissionStatus()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+          <div class="modal-header-row"><div><h3 id="bulkCommissionStatusTitle">Manage earlier commission records</h3><div class="modal-sub">These are earlier listing-level records. Current monthly PayMongo GCash payments are listed separately below.</div></div><button class="modal-close-btn" onclick="closeBulkCommissionStatus()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="tx-manage-list" id="txManageList"></div>
       <div class="modal-footer-actions"><span class="modal-sub" id="txManageChangeCount">No changes selected</span><div class="modal-footer-right"><button class="btn btn-ghost" onclick="closeBulkCommissionStatus()">Cancel</button><button class="btn btn-review" id="txManageSave" onclick="saveBulkCommissionStatuses()" disabled>Save changes</button></div></div>
     </section>
@@ -1138,7 +1138,7 @@
       document.getElementById('tx-month').textContent = peso(paidThisMonth.reduce((sum,p)=>sum+amountPaid(p),0));
       document.getElementById('tx-paid').textContent = paidRecords.length;
       document.getElementById('tx-unpaid').textContent = thisMonth.filter(p=>p.status!=='paid').length;
-      document.getElementById('tx-methods').textContent = `Current billing month: ${monthlyBillingMonth || '—'} · “Earned this month” uses payment dates · no GCash transfers are made`;
+      document.getElementById('tx-methods').textContent = `Current billing month: ${monthlyBillingMonth || '—'} · “Earned this month” uses confirmed payment dates · PayMongo checkout, GCash only`;
 
       const q = document.getElementById('tx-search').value.trim().toLowerCase();
       const list = commissions.filter(c => {
@@ -1172,7 +1172,7 @@
       const tbody = document.getElementById('monthly-tx-tbody');
       if (!tbody) return;
       if (!monthlyPayments.length) {
-        tbody.innerHTML = '<tr><td colspan="8"><div class="empty-inline">No monthly payment records for approved properties yet.</div></td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9"><div class="empty-inline">No monthly payment records for approved properties yet.</div></td></tr>';
         return;
       }
       tbody.innerHTML = monthlyPayments.map(p => `<tr>
@@ -1181,8 +1181,9 @@
         <td>${esc(p.propertyName)}</td>
         <td>${peso(p.rent)}</td>
         <td class="cell-strong">${peso(p.amount)}</td>
-        <td>${p.gcashMobileNumber ? `${esc(p.gcashAccountName)} · ${esc(p.gcashMobileNumber)}` : 'Not linked'}</td>
-        <td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td>
+        <td>GCash</td>
+        <td><div>${esc(p.paymentReference || '—')}</div>${p.paymentId ? `<div class="cell-muted">PayMongo ID: ${esc(p.paymentId)}</div>` : ''}</td>
+        <td><span class="pill ${esc(p.status)}">${p.status === 'paid' ? 'paid' : p.checkoutPending ? 'checkout started' : esc(p.status)}</span></td>
         <td class="cell-muted">${p.paymentDate ? fmtDate(p.paymentDate) : '—'}</td>
       </tr>`).join('');
     }

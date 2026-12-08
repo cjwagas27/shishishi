@@ -769,7 +769,7 @@
           <div class="commission-box">
           <div>
             <div class="c-label">Monthly commission (3% of total room rent; after approval)</div>
-            <div class="c-sub" id="commissionHelpText">After approval, a 3% monthly commission is due. Payments in this prototype are simulated and do not charge GCash.</div>
+            <div class="c-sub" id="commissionHelpText">After approval, pay the 3% monthly commission through PayMongo GCash checkout.</div>
           </div>
           <div class="c-amount" id="commissionAmount">₱0</div>
 
@@ -797,16 +797,10 @@
       <div class="modal-header-row"><h3 id="gcashPayTitle">Monthly GCash commission</h3><button class="modal-close-btn" onclick="dfCloseGcashPayment()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="gcash-pay-amount" id="gcashPayAmount">₱0</div>
       <div class="gcash-pay-instructions" id="gcashBillingMonth"></div>
-      <div class="gcash-pay-recipient" id="gcashPayRecipient"></div>
-      <div class="gcash-qr-frame"><div class="gcash-demo-qr" aria-hidden="true"><i class="fa-solid fa-qrcode fa-3x"></i><strong>DEMO QR</strong></div><span class="gcash-demo-caption">SAMPLE ONLY · NOT SCANNABLE</span></div>
-      <p class="gcash-pay-instructions">This is a payment prototype. The sample QR does not connect to GCash, and the account details are not verified with GCash. Choosing Pay only updates the demo status; it will not charge or transfer money.</p>
-      <form class="gcash-link-form" id="gcashLinkForm" onsubmit="event.preventDefault();dfSaveGcashAccount()">
-        <label for="gcashAccountNameInput">GCash account name<input id="gcashAccountNameInput" maxlength="80" autocomplete="name" placeholder="Name on your GCash account" required></label>
-        <label for="gcashMobileInput">GCash mobile number<input id="gcashMobileInput" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" required></label>
-        <button class="btn btn-ghost" type="submit" id="gcashLinkSaveBtn">Save linked account</button>
-      </form>
+      <div class="gcash-pay-recipient" id="gcashPayRecipient">PayMongo secure checkout · GCash only</div>
+      <p class="gcash-pay-instructions">Continue to PayMongo’s secure checkout to pay with GCash. Your commission is recorded only after PayMongo confirms payment.</p>
       <div class="gcash-pay-instructions" id="gcashCycleStatus" aria-live="polite"></div>
-      <div class="gcash-pay-actions"><button type="button" onclick="dfNotYetPay()">Not yet paid</button><button class="primary" type="button" id="gcashPayNowBtn" onclick="dfPayMonthlyPrototype()">Pay · Prototype</button></div>
+      <div class="gcash-pay-actions"><button type="button" onclick="dfNotYetPay()">Close</button><button class="primary" type="button" id="gcashPayNowBtn" onclick="dfPayMonthlyGcash()">Pay with GCash</button></div>
     </section>
   </div>
   <div class="df-receipt-overlay" id="dfReceiptOverlay" onclick="if(event.target===this)dfCloseReceipt()" aria-hidden="true">
@@ -2674,7 +2668,7 @@
     }
 
 
-    // ══ Documents and monthly 3% commission prototype ═══════════════
+    // ══ Documents and monthly 3% commission payments ════════════════
     let dfExtras = { commissions: {}, monthlyPayments: {}, documents: {}, gcashAccount: { accountName: '', mobileNumber: '' } };
     let dfVerifyActive = false;          // is the documents + commission section in use for this modal?
     let dfEditingId = null;              // property id when the modal is in edit mode
@@ -2720,9 +2714,14 @@
         const legacyCommission = dfExtras.commissions[String(p.id)];
         if (legacyCommission && legacyCommission.status === 'waived') return '<div class="prop-pay-needed">The administrator has waived commission for this property.</div>';
         const cycle = dfExtras.monthlyPayments && dfExtras.monthlyPayments[String(p.id)];
-        if (cycle && cycle.status === 'paid')
-          return `<div class="prop-pay-needed">${dfEscape(cycle.billingMonth)} commission paid in the prototype.</div>`;
-        return `<div class="prop-pay-needed"><div style="margin-bottom:2px;font-weight:700;color:#1e3a8a;">${dfEscape(cycle && cycle.billingMonth || dfExtras.billingMonth || 'This month')}</div><div>3% monthly commission &mdash; <strong>${dfPeso(cycle ? cycle.amount : 0)}</strong> due. Prototype only.</div>
+        if (cycle && cycle.status === 'paid') {
+          const [paidYear, paidMonth] = String(cycle.billingMonth || '').split('-').map(Number);
+          const nextMonthDate = paidYear && paidMonth ? new Date(paidYear, paidMonth, 1) : null;
+          const nextBillingMonth = nextMonthDate
+            ? `${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}` : '';
+          return `<div class="prop-pay-needed">${dfEscape(cycle.billingMonth)} commission paid through GCash.${nextBillingMonth ? ` Next monthly payment: ${dfEscape(nextBillingMonth)}.` : ''}</div>`;
+        }
+        return `<div class="prop-pay-needed"><div style="margin-bottom:2px;font-weight:700;color:#1e3a8a;">${dfEscape(cycle && cycle.billingMonth || dfExtras.billingMonth || 'This month')}</div><div>3% monthly commission &mdash; <strong>${dfPeso(cycle ? cycle.amount : 0)}</strong> due. GCash only.</div>
           <div class="pay-actions"><button onclick="event.stopPropagation(); openApprovedCommission(${index})">Pay monthly commission</button></div></div>`;
       }
       if (p.status === 'pending')
@@ -2752,16 +2751,16 @@
         dfExtras.monthlyPayments[String(c.propertyId)] = c;
         document.getElementById('gcashPayAmount').textContent = dfPeso(c.amount);
         document.getElementById('gcashBillingMonth').textContent = `${c.billingMonth} · 3% of ₱${Number(c.rent).toLocaleString()} monthly room rent`;
-        const account = dfExtras.gcashAccount || {};
-        document.getElementById('gcashPayRecipient').textContent = account.accountName && account.mobileNumber
-          ? `Saved for this prototype: ${account.accountName} · ${account.mobileNumber}` : 'Save your GCash account details below to continue.';
-        document.getElementById('gcashAccountNameInput').value = account.accountName || '';
-        document.getElementById('gcashMobileInput').value = account.mobileNumber || '';
         document.getElementById('gcashCycleStatus').textContent = c.status === 'paid'
-          ? `Marked paid for ${c.billingMonth} in the prototype.` : `Status: Not yet paid for ${c.billingMonth}.`;
+          ? `PayMongo confirmed the ${c.billingMonth} payment.`
+          : c.checkoutPending ? 'A GCash checkout is ready. Continue to PayMongo to complete payment.'
+          : `Status: Not yet paid for ${c.billingMonth}.`;
         const payButton = document.getElementById('gcashPayNowBtn');
-        payButton.disabled = c.status === 'paid' || !account.mobileNumber;
-        payButton.textContent = c.status === 'paid' ? 'Already paid' : 'Pay · Prototype';
+        payButton.disabled = c.status === 'paid' || !c.paymongoEnabled;
+        payButton.textContent = c.status === 'paid' ? 'Already paid' : c.paymongoEnabled ? 'Pay with GCash' : 'Checkout unavailable';
+        document.getElementById('gcashPayRecipient').textContent = c.paymongoMode === 'test'
+          ? 'PayMongo test checkout · GCash only · no real charge'
+          : 'PayMongo secure checkout · GCash only';
         document.getElementById('gcashPayModal').classList.add('open');
         document.getElementById('gcashPayModal').setAttribute('aria-hidden', 'false');
         renderProperties();
@@ -2793,9 +2792,9 @@
       document.getElementById('commissionHelpText').textContent = priorCommission && priorCommission.status === 'waived'
         ? 'The administrator has waived commission for this listing.'
         : monthlyPayment && monthlyPayment.status === 'paid'
-          ? `The ${monthlyPayment.billingMonth} 3% commission is marked paid in the prototype. A new monthly payment is created next month.`
+          ? `PayMongo confirmed the ${monthlyPayment.billingMonth} 3% GCash commission. A new monthly payment is created next month.`
           : approved
-          ? `A 3% commission is due monthly after approval. This month: ${monthlyPayment ? dfPeso(monthlyPayment.amount) : 'calculated from room rent'}. The Pay option is simulated only.`
+          ? `A 3% commission is due monthly after approval. This month: ${monthlyPayment ? dfPeso(monthlyPayment.amount) : 'calculated from room rent'}. Pay securely with GCash through PayMongo.`
             : 'No commission is due before approval. The administrator will review your property and ownership documents first.';
       dfFiles.tct = null; dfFiles.valid_id = null;
       const need = p ? dfNeeds(p) : 'docs';
@@ -2862,14 +2861,11 @@
     let dfCurrentCommissionId = null;
     function dfShowReceipt(c) {
       const paid = c.status === 'paid';
-      const paymentReference = paid ? (c.receiptNumber || c.reference || c.referenceNumber) : c.referenceNumber;
+      const paymentReference = c.paymentReference || c.receiptNumber || c.reference || c.referenceNumber || '';
       const paymentDate = paid ? (c.paymentDate || c.paidAt || '') : new Date().toLocaleDateString();
       const title = paid ? 'Monthly Commission Record' : 'Monthly Commission Due';
-      document.getElementById('dfReceiptContent').innerHTML = `<article class="df-receipt-paper"><header class="df-receipt-brand"><strong>DormFinder</strong><span>MONTHLY PROPERTY COMMISSION · ${dfEscape(c.billingMonth || '')}</span></header><div class="df-receipt-content"><span class="df-receipt-status ${paid ? '' : 'pending'}">${paid ? 'Payment marked paid · prototype' : 'Payment not yet paid'}</span><h2 id="dfReceiptTitle">${title}</h2><p class="intro">This is a simulated payment record. No GCash charge or transfer was made.</p><section class="df-receipt-facts"><div><label>Property</label><div>${dfEscape(c.propertyName)}</div></div><div><label>Owner</label><div>${dfEscape(c.ownerName || dfOwnerEmail())} · ${dfEscape(dfOwnerEmail())}</div></div><div><label>Monthly room rent</label><div>${dfPeso(c.rent)}</div></div><div><label>Commission rate</label><div>${Number(c.rate || 0.03) * 100}%</div></div><div><label>${paid ? 'Payment date' : 'Billing month'}</label><div>${dfEscape(paid ? paymentDate : c.billingMonth || '')}</div></div></section><div class="df-receipt-amount"><span>${paid ? 'Prototype payment status' : 'Amount due'}</span><strong>${dfPeso(c.amount)}</strong></div><p class="df-receipt-note">The sample QR is not scannable. The Pay button only changes the prototype status.</p><footer class="df-receipt-foot"><span>DormFinder · Prototype record</span><span>No funds transferred</span></footer></div></article>`;
+      document.getElementById('dfReceiptContent').innerHTML = `<article class="df-receipt-paper"><header class="df-receipt-brand"><strong>DormFinder</strong><span>MONTHLY PROPERTY COMMISSION · ${dfEscape(c.billingMonth || '')}</span></header><div class="df-receipt-content"><span class="df-receipt-status ${paid ? '' : 'pending'}">${paid ? 'Payment confirmed by PayMongo' : 'Payment not yet confirmed'}</span><h2 id="dfReceiptTitle">${title}</h2><p class="intro">GCash payment status is confirmed with PayMongo before it is recorded.</p><section class="df-receipt-facts"><div><label>Property</label><div>${dfEscape(c.propertyName)}</div></div><div><label>Owner</label><div>${dfEscape(c.ownerName || dfOwnerEmail())} · ${dfEscape(dfOwnerEmail())}</div></div><div><label>Total monthly room rent</label><div>${dfPeso(c.rent)}</div></div><div><label>Commission rate</label><div>${Number(c.rate || 0.03) * 100}%</div></div><div><label>${paid ? 'Payment date' : 'Billing month'}</label><div>${dfEscape(paid ? paymentDate : c.billingMonth || '')}</div></div><div><label>Payment method</label><div>GCash · PayMongo</div></div><div><label>Payment reference</label><div>${dfEscape(paymentReference || '—')}</div></div></section><div class="df-receipt-amount"><span>${paid ? 'Payment received' : 'Amount due'}</span><strong>${dfPeso(c.amount)}</strong></div><footer class="df-receipt-foot"><span>DormFinder · PayMongo checkout record</span><span>GCash only</span></footer></div></article>`;
       const facts = document.querySelector('#dfReceiptContent .df-receipt-facts');
-      const rentLabel = facts.querySelectorAll('label')[2];
-      rentLabel.textContent = 'Total monthly room rent';
-      facts.insertAdjacentHTML('beforeend', `<div><label>Payment method</label><div>GCash only</div></div><div><label>GCash recipient</label><div>${dfEscape(c.gcashAccountName || 'DormFinder')}</div></div><div><label>GCash mobile number</label><div>${dfEscape(c.gcashMobileNumber || 'Ask DormFinder for the GCash number')}</div></div>`);
       const overlay = document.getElementById('dfReceiptOverlay');
       overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
@@ -2887,45 +2883,25 @@
     }
     document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.getElementById('gcashPayModal').classList.contains('open')) dfCloseGcashPayment(); if (document.getElementById('dfReceiptOverlay').classList.contains('open')) dfCloseReceipt(); });
 
-    async function dfSaveGcashAccount() {
-      const account_name = document.getElementById('gcashAccountNameInput').value.trim();
-      const mobile_number = document.getElementById('gcashMobileInput').value.trim();
-      const button = document.getElementById('gcashLinkSaveBtn');
-      button.disabled = true;
-      try {
-        const res = await fetch('/api/commissions/gcash-account', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (JSON.parse(localStorage.getItem('df_user') || '{}').token || '') },
-          body: JSON.stringify({ account_name, mobile_number })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) { dfToast(data.message || 'Could not link this GCash account.', 'error'); return; }
-        dfExtras.gcashAccount = data.gcashAccount;
-        document.getElementById('gcashPayRecipient').textContent = `Saved for this prototype: ${data.gcashAccount.accountName} · ${data.gcashAccount.mobileNumber}`;
-        document.getElementById('gcashPayNowBtn').disabled = false;
-        dfToast(data.message, 'success');
-      } catch (e) { dfToast('Could not connect to the server.', 'error'); }
-      finally { button.disabled = false; }
-    }
-
     function dfNotYetPay() { dfCloseGcashPayment(); }
 
-    async function dfPayMonthlyPrototype() {
+    async function dfPayMonthlyGcash() {
       if (!dfCurrentCommissionId) { dfToast('Open the monthly commission first.', 'error'); return; }
-      if (!dfExtras.gcashAccount || !dfExtras.gcashAccount.mobileNumber) {
-        dfToast('Link your GCash account first.', 'error');
-        document.getElementById('gcashAccountNameInput').focus();
-        return;
-      }
       const button = document.getElementById('gcashPayNowBtn');
       button.disabled = true;
       try {
         const res = await fetch(`/api/commissions/monthly/${dfCurrentCommissionId}/pay`, { method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (JSON.parse(localStorage.getItem('df_user') || '{}').token || '') } });
         const data = await res.json();
-        if (!res.ok || !data.success) { dfToast(data.message || 'Could not update the demo payment.', 'error'); return; }
-        await fetchOwnerProperties();
-        dfCloseGcashPayment();
-        dfToast(data.message, 'success');
+        if (!res.ok || !data.success) { dfToast(data.message || 'Could not open GCash checkout.', 'error'); return; }
+        if (data.paid) {
+          await fetchOwnerProperties();
+          dfCloseGcashPayment();
+          dfToast(data.message || 'GCash payment is confirmed.', 'success');
+          return;
+        }
+        if (!data.checkoutUrl) { dfToast('PayMongo did not return a checkout link.', 'error'); return; }
+        window.location.assign(data.checkoutUrl);
       } catch (e) { dfToast('Could not connect to the server.', 'error'); }
       finally { button.disabled = false; }
     }
@@ -2934,6 +2910,39 @@
     fetchOwnerBookings();
     fetchUserMessages();
     setInterval(fetchOwnerBookings, 30000); // pick up new bookings without a page reload
+
+    (function showPaymongoReturnMessage() {
+      const params = new URLSearchParams(window.location.search);
+      const status = params.get('paymongo');
+      const paymentReference = params.get('reference') || '';
+      if (!status) return;
+      const messages = {
+        paid: ['GCash payment confirmed by PayMongo.', 'success'],
+        cancelled: ['GCash checkout was cancelled. No payment was recorded.', 'error'],
+        pending: ['Payment received by checkout. Checking confirmation…', ''],
+        verify: ['Checking payment confirmation with PayMongo…', ''],
+        unverified: ['The payment return could not be verified.', 'error']
+      };
+      history.replaceState({}, '', window.location.pathname);
+      const message = messages[status];
+      if (message) setTimeout(() => dfToast(message[0], message[1]), 300);
+      if (status === 'paid') fetchOwnerProperties();
+      if (status === 'pending' || status === 'verify') {
+        let attempts = 0;
+        const refreshPaymentStatus = async () => {
+          await fetchOwnerProperties();
+          const confirmed = paymentReference && Object.values(dfExtras.monthlyPayments || {})
+            .some(cycle => cycle.status === 'paid' && cycle.paymentReference === paymentReference);
+          if (confirmed) {
+            dfToast('GCash payment confirmed by PayMongo.', 'success');
+            return;
+          }
+          if (++attempts < 8) setTimeout(refreshPaymentStatus, 2500);
+          else dfToast('PayMongo still could not confirm the payment. Refresh later; it will not be marked paid until verified.', 'error');
+        };
+        setTimeout(refreshPaymentStatus, 1200);
+      }
+    })();
 
 ;
     window.__dfGallery = [];

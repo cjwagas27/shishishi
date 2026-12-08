@@ -86,6 +86,8 @@
     .dorm-type-chip { display: inline-block; padding: 2px 9px; border-radius: 20px; background: #EFF6FF; color: #2563EB; font-size: 0.7rem; font-weight: 700; width: fit-content; }
     .dorm-location { font-size: 0.8rem; color: #64748b; display: flex; align-items: center; gap: 4px; }
     .dorm-location i { font-size: 0.72rem; color: #94a3b8; }
+    .scc-distance { font-size: 0.74rem; color: #047857; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .scc-distance i { color: #059669; font-size: 0.72rem; }
     .dorm-footer-info { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f1f5f9; padding-top: 10px; margin-top: auto; gap: 8px; }
     .dorm-price { font-size: 1rem; font-weight: 800; color: #FFC928; line-height: 1; }
     .dorm-price span { font-size: 0.72rem; font-weight: 500; color: #94a3b8; }
@@ -891,6 +893,10 @@
     .detail-amenity-pill i { color: #2563EB; font-size: 0.75rem; width: 13px; text-align: center; }
     .detail-rules-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.9rem 1rem; color: #334155; font-size: 0.9rem; line-height: 1.7; font-weight: 500; overflow-wrap: anywhere; }
     .detail-map-box { border-radius: 14px; overflow: hidden; border: 1px solid #e2e8f0; height: 260px; width: 100%; position: relative; }
+    .campus-map-legend { position: absolute; top: 9px; left: 9px; z-index: 500; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; max-width: calc(100% - 18px); border: 1px solid rgba(226,232,240,.95); border-radius: 10px; background: rgba(255,255,255,.96); box-shadow: 0 3px 12px rgba(15,23,42,.12); color: #334155; font-size: .68rem; font-weight: 700; pointer-events: none; }
+    .campus-map-legend > span { display: flex; align-items: center; gap: 6px; }
+    .legend-dorm { width: 9px; height: 9px; display: inline-block; border-radius: 50%; background: #16a34a; border: 1px solid #fff; box-shadow: 0 0 0 1px #16a34a; }
+    .campus-map-legend .legend-scc { color: #dc2626; font-size: .75rem; }
     .btn-open-maps { position: absolute; bottom: 10px; right: 10px; background: #fff; color: #0f172a; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.12); display: inline-flex; align-items: center; gap: 6px; z-index: 100; transition: background 0.15s; }
     .btn-open-maps:hover { background: #f1f5f9; }
     .owner-contact-card { background: transparent; border: 0; border-radius: 0; padding: 0 0.25rem; display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
@@ -1031,6 +1037,11 @@
     @media (max-width: 700px) { #dfLightbox .lb-stage { padding: 56px 12px 8px; } #dfLightbox .lb-prev { left: 6px; } #dfLightbox .lb-next { right: 6px; } }
     .df-pin { width: 30px; height: 30px; background: #16a34a; border: 2px solid #ffffff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 3px 8px rgba(0,0,0,0.4); }
     .df-pin::after { content: ''; position: absolute; width: 10px; height: 10px; background: #ffffff; border-radius: 50%; top: 8px; left: 8px; }
+    .df-campus-marker { background: transparent; border: 0; }
+    .df-campus-pin { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; border-radius: 50% 50% 50% 0; background: #dc2626; box-shadow: 0 3px 8px rgba(15,23,42,.4); transform: rotate(-45deg); }
+    .df-campus-pin i { color: #fff; font-size: 11px; transform: rotate(45deg); }
+    .df-scc-name-tooltip { border: 0; border-radius: 7px; background: #fff; color: #b91c1c; box-shadow: 0 2px 8px rgba(15,23,42,.25); font: 800 11px/1 'Plus Jakarta Sans', sans-serif; padding: 5px 7px; }
+    .df-scc-name-tooltip::before { display: none; }
     .leaflet-container { font-family: 'Plus Jakarta Sans', sans-serif; z-index: 0; }
     .btn-open-maps, .map-open-btn { z-index: 1000; }
     @media (max-width: 1100px) { .dorms-grid { grid-template-columns: repeat(2, 1fr); } .stats-grid { grid-template-columns: repeat(3, 1fr); } }
