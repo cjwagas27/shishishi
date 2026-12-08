@@ -1246,11 +1246,12 @@
       if (!u.email) return;
 
       try {
+        // Refresh payment state first so the returned listing's isLive flag is current.
+        await dfLoadExtras();
         const response = await fetch(`/api/properties?email=${encodeURIComponent(u.email)}`);
         const data = await response.json();
         if (data.success) {
           customProperties = data.properties;
-          await dfLoadExtras();
           renderProperties();
         }
       } catch (err) {
@@ -2721,6 +2722,10 @@
             ? `${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}` : '';
           return `<div class="prop-pay-needed">${dfEscape(cycle.billingMonth)} commission paid through GCash.${nextBillingMonth ? ` Next monthly payment: ${dfEscape(nextBillingMonth)}.` : ''}</div>`;
         }
+        if (cycle && cycle.checkoutPending) {
+          return `<div class="prop-pay-needed"><div style="margin-bottom:2px;font-weight:700;color:#1e3a8a;">${dfEscape(cycle.billingMonth)}</div><div>3% monthly commission &mdash; <strong>${dfPeso(cycle.amount)}</strong>. GCash checkout started.</div>
+            <div class="pay-actions"><button onclick="event.stopPropagation(); dfVerifyMonthlyPayment(${Number(cycle.id)})">I already paid · Check status</button></div></div>`;
+        }
         return `<div class="prop-pay-needed"><div style="margin-bottom:2px;font-weight:700;color:#1e3a8a;">${dfEscape(cycle && cycle.billingMonth || dfExtras.billingMonth || 'This month')}</div><div>3% monthly commission &mdash; <strong>${dfPeso(cycle ? cycle.amount : 0)}</strong> due. GCash only.</div>
           <div class="pay-actions"><button onclick="event.stopPropagation(); openApprovedCommission(${index})">Pay monthly commission</button></div></div>`;
       }
@@ -2906,6 +2911,26 @@
       finally { button.disabled = false; }
     }
 
+    async function dfVerifyMonthlyPayment(cycleId, quiet) {
+      const user = JSON.parse(localStorage.getItem('df_user') || '{}');
+      try {
+        const res = await fetch(`/api/commissions/monthly/${Number(cycleId)}/verify`, {
+          method: 'POST', headers: { 'Authorization': 'Bearer ' + (user.token || '') }
+        });
+        const data = await res.json();
+        await fetchOwnerProperties();
+        if (data.paid) {
+          dfToast(data.message || 'GCash payment confirmed. Your listing is now public.', 'success');
+          return true;
+        }
+        if (!quiet && data.message) dfToast(data.message, res.ok ? '' : 'error');
+        return false;
+      } catch (e) {
+        if (!quiet) dfToast('Could not check PayMongo right now. Try again shortly.', 'error');
+        return false;
+      }
+    }
+
     fetchOwnerProperties();
     fetchOwnerBookings();
     fetchUserMessages();
@@ -2915,6 +2940,7 @@
       const params = new URLSearchParams(window.location.search);
       const status = params.get('paymongo');
       const paymentReference = params.get('reference') || '';
+      const paymentCycleId = Number(params.get('cycleId') || 0);
       if (!status) return;
       const messages = {
         paid: ['GCash payment confirmed by PayMongo.', 'success'],
@@ -2930,15 +2956,19 @@
       if (status === 'pending' || status === 'verify') {
         let attempts = 0;
         const refreshPaymentStatus = async () => {
-          await fetchOwnerProperties();
-          const confirmed = paymentReference && Object.values(dfExtras.monthlyPayments || {})
-            .some(cycle => cycle.status === 'paid' && cycle.paymentReference === paymentReference);
+          let cycleId = paymentCycleId;
+          if (!cycleId && paymentReference) {
+            await dfLoadExtras();
+            const match = Object.values(dfExtras.monthlyPayments || {})
+              .find(cycle => cycle.paymentReference === paymentReference);
+            cycleId = match ? Number(match.id) : 0;
+          }
+          const confirmed = cycleId ? await dfVerifyMonthlyPayment(cycleId, true) : false;
           if (confirmed) {
-            dfToast('GCash payment confirmed by PayMongo.', 'success');
             return;
           }
-          if (++attempts < 8) setTimeout(refreshPaymentStatus, 2500);
-          else dfToast('PayMongo still could not confirm the payment. Refresh later; it will not be marked paid until verified.', 'error');
+          if (++attempts < 12) setTimeout(refreshPaymentStatus, 3000);
+          else dfToast('PayMongo has not confirmed the payment yet. Use “I already paid · Check status” on the listing to retry.', 'error');
         };
         setTimeout(refreshPaymentStatus, 1200);
       }

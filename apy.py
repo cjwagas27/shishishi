@@ -125,13 +125,14 @@ GCASH_QR_URL = os.environ.get('DORMFINDER_GCASH_QR_URL', '').strip()
 PAYMONGO_SECRET_KEY = os.environ.get('DORMFINDER_PAYMONGO_SECRET_KEY', '').strip()
 PUBLIC_APP_URL = os.environ.get('DORMFINDER_PUBLIC_URL', 'http://127.0.0.1:5000').strip().rstrip('/')
 
-def paymongo_request(method, path, payload=None):
+def paymongo_request(method, path, payload=None, api_version='v2'):
     if not PAYMONGO_SECRET_KEY:
         raise RuntimeError('PayMongo is not configured. Add DORMFINDER_PAYMONGO_SECRET_KEY to database/.env.')
     body = json.dumps(payload).encode('utf-8') if payload is not None else None
     authorization = base64.b64encode((PAYMONGO_SECRET_KEY + ':').encode('utf-8')).decode('ascii')
+    api_version = 'v1' if api_version == 'v1' else 'v2'
     req = urllib.request.Request(
-        'https://api.paymongo.com/v2/' + path.lstrip('/'),
+        f'https://api.paymongo.com/{api_version}/' + path.lstrip('/'),
         data=body,
         headers={'Authorization': 'Basic ' + authorization, 'Content-Type': 'application/json'},
         method=method.upper())
@@ -161,7 +162,12 @@ def paymongo_paid_payment(session, expected_amount):
     if method_types and 'gcash' not in method_types:
         return None
     payments = attrs.get('payments') or []
+    if isinstance(payments, dict):
+        payments = payments.get('data') or []
     for payment in payments:
+        if not isinstance(payment, dict):
+            continue
+        payment = payment.get('data') or payment
         payment_attrs = payment.get('attributes') or payment
         if payment_attrs.get('status') == 'paid' and int(payment_attrs.get('amount') or 0) == expected_amount:
             if payment_attrs.get('currency', 'PHP').upper() == 'PHP':
@@ -290,7 +296,8 @@ def register_extras(app, DB_NAME, admin_required):
             UNIQUE(property_id, billing_month)
         )''')
         for column in ('paymongo_checkout_id TEXT', 'paymongo_checkout_url TEXT',
-                       'paymongo_reference TEXT', 'paymongo_payment_id TEXT'):
+                       'paymongo_reference TEXT', 'paymongo_payment_id TEXT',
+                       "paymongo_api_version TEXT NOT NULL DEFAULT 'v2'"):
             try:
                 c.execute('ALTER TABLE monthly_commission_payments ADD COLUMN ' + column)
             except sqlite3.OperationalError:
@@ -427,8 +434,37 @@ def register_extras(app, DB_NAME, admin_required):
                 'paidAt': r['paid_at'], 'createdAt': r['created_at'],
                 'paymentReference': r['paymongo_reference'] or '',
                 'paymentId': r['paymongo_payment_id'] or '',
+                'paymongoApiVersion': r['paymongo_api_version'] or 'v2',
                 'paymongoCheckoutId': r['paymongo_checkout_id'] or '',
                 'checkoutPending': bool(r['paymongo_checkout_id'] and r['status'] != 'paid')}
+
+    def paymongo_checkout_request(row, method='GET'):
+        """Use the API version that created this checkout; retry old v2 records through v1."""
+        version = row['paymongo_api_version'] or 'v2'
+        try:
+            return paymongo_request(method, 'checkout_sessions/' + row['paymongo_checkout_id'], api_version=version), version
+        except ValueError:
+            if version != 'v2' or method.upper() != 'GET':
+                raise
+            result = paymongo_request(method, 'checkout_sessions/' + row['paymongo_checkout_id'], api_version='v1')
+            return result, 'v1'
+
+    def verify_monthly_checkout(conn, row):
+        """Record a payment only after PayMongo returns a matching paid GCash payment."""
+        if not row['paymongo_checkout_id'] or not row['paymongo_reference']:
+            return False
+        result, version = paymongo_checkout_request(row)
+        checkout = result.get('data') or {}
+        attrs = checkout.get('attributes') or {}
+        if checkout.get('id') != row['paymongo_checkout_id'] or attrs.get('reference_number') != row['paymongo_reference']:
+            raise ValueError('PayMongo checkout details did not match this commission.')
+        payment = paymongo_paid_payment(result, int(round(float(row['amount']) * 100)))
+        if not payment:
+            return False
+        if version != (row['paymongo_api_version'] or 'v2'):
+            conn.execute('UPDATE monthly_commission_payments SET paymongo_api_version=? WHERE id=?', (version, row['id']))
+        _record_verified_paymongo_payment(conn, row, row['paymongo_reference'], payment)
+        return True
 
     @app.route('/api/commissions', methods=['GET'])
     def list_owner_commissions():
@@ -562,7 +598,9 @@ def register_extras(app, DB_NAME, admin_required):
             reference = row['paymongo_reference'] or ('DFCOM-' + uuid.uuid4().hex.upper())
             if row['paymongo_checkout_id'] and row['paymongo_checkout_url']:
                 try:
-                    existing = paymongo_request('GET', 'checkout_sessions/' + row['paymongo_checkout_id'])
+                    existing, api_version = paymongo_checkout_request(row)
+                    if api_version != (row['paymongo_api_version'] or 'v2'):
+                        conn.execute('UPDATE monthly_commission_payments SET paymongo_api_version=? WHERE id=?', (api_version, row['id']))
                     payment = paymongo_paid_payment(existing, int(round(float(row['amount']) * 100)))
                     if payment:
                         paymongo_session = existing.get('data') or {}
@@ -578,18 +616,17 @@ def register_extras(app, DB_NAME, admin_required):
                             return jsonify({'success': True, 'paid': False, 'checkoutUrl': row['paymongo_checkout_url']})
                         # Replace an older session that was created without the owner's billing name.
                         try:
-                            paymongo_request('POST', 'checkout_sessions/' + row['paymongo_checkout_id'] + '/expire')
+                            paymongo_request('POST', 'checkout_sessions/' + row['paymongo_checkout_id'] + '/expire', api_version=api_version)
                         except (RuntimeError, ValueError):
                             return jsonify({'success': False, 'message': 'The previous PayMongo checkout is still active. Close it and try again shortly so we can create one with your owner name.'}), 409
                     reference = 'DFCOM-' + uuid.uuid4().hex.upper()
                 except (RuntimeError, ValueError):
-                    # A previous session may have expired or been removed; start a fresh one below.
-                    reference = 'DFCOM-' + uuid.uuid4().hex.upper()
+                    return jsonify({'success': False, 'message': 'Could not verify the existing PayMongo checkout. Please retry the same checkout or contact support before starting another payment.'}), 502
             amount_centavos = int(round(float(row['amount']) * 100))
             if amount_centavos < 100 or amount_centavos > 10000000:
                 return jsonify({'success': False, 'message': 'GCash checkout accepts commission amounts from ₱1 to ₱100,000.'}), 400
             cancel_url = PUBLIC_APP_URL + '/owner-dashboard.html?paymongo=cancelled'
-            success_url = PUBLIC_APP_URL + '/api/paymongo/return?reference=' + urllib.parse.quote(reference)
+            success_url = PUBLIC_APP_URL + '/owner-dashboard.html?paymongo=verify&cycleId=' + str(cycle_id) + '&reference=' + urllib.parse.quote(reference)
             payload = {'data': {'attributes': {
                 'line_items': [{'name': f"{row['property_name']} monthly listing commission ({row['billing_month']})",
                                 'amount': amount_centavos, 'currency': 'PHP', 'quantity': 1}],
@@ -602,7 +639,8 @@ def register_extras(app, DB_NAME, admin_required):
                 'send_email_receipt': True,
                 'metadata': {'commission_payment_id': str(cycle_id), 'owner_email': row['owner_email']}
             }}}
-            result = paymongo_request('POST', 'checkout_sessions', payload)
+            # The established hosted GCash flow uses PayMongo Checkout Sessions v1.
+            result = paymongo_request('POST', 'checkout_sessions', payload, api_version='v1')
             checkout = result.get('data') or {}
             checkout_attrs = checkout.get('attributes') or {}
             checkout_url = checkout_attrs.get('checkout_url')
@@ -610,7 +648,7 @@ def register_extras(app, DB_NAME, admin_required):
             if not checkout_url or not checkout_id:
                 return jsonify({'success': False, 'message': 'PayMongo did not return a checkout link.'}), 502
             conn.execute('''UPDATE monthly_commission_payments SET payment_method='gcash',
-                paymongo_checkout_id=?,paymongo_checkout_url=?,paymongo_reference=? WHERE id=? AND status!='paid' ''',
+                paymongo_checkout_id=?,paymongo_checkout_url=?,paymongo_reference=?,paymongo_api_version='v1' WHERE id=? AND status!='paid' ''',
                 (checkout_id, checkout_url, reference, cycle_id))
             conn.commit()
             return jsonify({'success': True, 'paid': False, 'checkoutUrl': checkout_url})
@@ -639,20 +677,36 @@ def register_extras(app, DB_NAME, admin_required):
         if row['status'] == 'paid' or not row['paymongo_checkout_id'] or not row['paymongo_reference']:
             return False
         try:
-            result = paymongo_request('GET', 'checkout_sessions/' + row['paymongo_checkout_id'])
+            return verify_monthly_checkout(conn, row)
         except (RuntimeError, ValueError) as exc:
             app.logger.warning('PayMongo monthly payment reconciliation failed (%s): %s', type(exc).__name__, exc)
             return False
-        checkout = result.get('data') or {}
-        attrs = checkout.get('attributes') or {}
-        if checkout.get('id') != row['paymongo_checkout_id'] or attrs.get('reference_number') != row['paymongo_reference']:
-            return False
-        payment = paymongo_paid_payment(result, int(round(float(row['amount']) * 100)))
-        if not payment:
-            app.logger.info('PayMongo checkout returned without a matching paid GCash amount for the monthly commission.')
-            return False
-        _record_verified_paymongo_payment(conn, row, row['paymongo_reference'], payment)
-        return True
+
+    @app.route('/api/commissions/monthly/<int:cycle_id>/verify', methods=['POST'])
+    def owner_verify_monthly_commission(cycle_id):
+        identity = token_identity('owner')
+        if not identity:
+            return jsonify({'success': False, 'message': 'Owner sign-in required.'}), 401
+        conn = db()
+        try:
+            row = conn.execute('''SELECT * FROM monthly_commission_payments
+                WHERE id=? AND lower(owner_email)=lower(?)''', (cycle_id, identity['email'])).fetchone()
+            if not row:
+                return jsonify({'success': False, 'message': 'Monthly commission record not found.'}), 404
+            if row['status'] == 'paid':
+                return jsonify({'success': True, 'paid': True, 'message': 'GCash payment is confirmed.'})
+            if not row['paymongo_checkout_id']:
+                return jsonify({'success': False, 'paid': False, 'message': 'No PayMongo checkout is saved for this commission.'}), 409
+            try:
+                paid = verify_monthly_checkout(conn, row)
+            except (RuntimeError, ValueError) as exc:
+                app.logger.warning('Owner PayMongo verification failed (%s): %s', type(exc).__name__, exc)
+                return jsonify({'success': False, 'paid': False, 'message': str(exc)}), 502
+            if paid:
+                return jsonify({'success': True, 'paid': True, 'message': 'GCash payment confirmed. Your listing is now public.'})
+            return jsonify({'success': True, 'paid': False, 'message': 'PayMongo has not confirmed this payment yet. You can check again shortly.'})
+        finally:
+            conn.close()
 
     @app.route('/api/paymongo/return')
     def paymongo_checkout_return():
@@ -667,17 +721,10 @@ def register_extras(app, DB_NAME, admin_required):
                 return redirect('/owner-dashboard.html?paymongo=unverified')
             if row['status'] == 'paid':
                 return redirect('/owner-dashboard.html?paymongo=paid')
-            result = paymongo_request('GET', 'checkout_sessions/' + row['paymongo_checkout_id'])
-            checkout = result.get('data') or {}
-            attrs = checkout.get('attributes') or {}
-            if checkout.get('id') != row['paymongo_checkout_id'] or attrs.get('reference_number') != reference:
-                return redirect('/owner-dashboard.html?paymongo=unverified')
-            payment = paymongo_paid_payment(result, int(round(float(row['amount']) * 100)))
-            if not payment:
+            if not verify_monthly_checkout(conn, row):
                 # The success redirect can beat PayMongo's payment status update by a few seconds.
                 # Leave the record pending; owner/admin dashboard refreshes will reconcile it.
                 return redirect('/owner-dashboard.html?paymongo=pending&reference=' + urllib.parse.quote(reference, safe=''))
-            _record_verified_paymongo_payment(conn, row, reference, payment)
             return redirect('/owner-dashboard.html?paymongo=paid')
         except (RuntimeError, ValueError) as exc:
             app.logger.warning('PayMongo return verification failed (%s): %s', type(exc).__name__, exc)
