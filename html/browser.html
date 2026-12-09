@@ -35,7 +35,8 @@
     <!-- HERO SEARCH BANNER -->
     <div class="hero-banner">
       <h1 class="hero-title">Find your <span class="grad">perfect dorm</span></h1>
-      <p class="hero-subtitle">Search and book the best dormitories near your campus in Minglanilla.</p>
+      <p class="hero-subtitle">Search and book the best dormitories near St. Cecilia’s College in Minglanilla.</p>
+      <div class="scc-fixed-badge" style="margin: 12px auto 0; width: fit-content;"><i class="fa-solid fa-graduation-cap"></i> Near St. Cecilia’s College</div>
 
       <div class="search-bar-pill">
         <div class="sb-input-group">
@@ -125,6 +126,8 @@
           <div class="results-count-text" id="resultsCountText">Showing 0 results</div>
           <select class="sort-select-box" id="sortSelect" onchange="applyFilters()">
             <option value="recommended">Recommended</option>
+            <option value="nearest-scc">Nearest to SCC</option>
+            <option value="farthest-scc">Farthest from SCC</option>
             <option value="price-low">Price: Low to High</option>
             <option value="price-high">Price: High to Low</option>
           </select>
@@ -147,53 +150,79 @@
 
     <div class="detail-layout-grid">
       <div class="detail-left-col">
-        <div>
-          <div class="detail-title-row">
-            <h1 id="detPropName">Sunrise Dormitory</h1>
-          </div>
-          <div class="detail-badges-row">
-            <span class="badge-type" id="detPropType">Dormitory</span>
-            <span><i class="fa-solid fa-location-dot"></i> <span id="detPropLocation">Minglanilla, Cebu</span></span>
-            <span><i class="fa-regular fa-circle-check"></i> <span id="detPropSlots">Available</span></span>
-            <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-star"></i> <span id="detPropRating">New</span></span>
-          </div>
-        </div>
-
-        <div class="detail-desc-box" id="detPropDesc">Description goes here...</div>
-
-        <div>
-          <div class="detail-section-title"><i class="fa-regular fa-circle-check"></i> Amenities</div>
-          <div class="detail-amenities-grid" id="detAmenitiesContainer"></div>
-        </div>
-
-        <div>
-          <div class="detail-section-title"><i class="fa-regular fa-file-lines"></i> House Rules</div>
-          <div class="detail-rules-box" id="detPropRules">No visitors after 10PM.</div>
-        </div>
-
-        <div>
-          <div class="detail-section-title"><i class="fa-solid fa-map-location-dot"></i> Location</div>
-          <div class="detail-map-box">
-            <div id="detMap" style="width:100%;height:100%;"></div>
-            <a id="detMapLink" href="https://www.openstreetmap.org" target="_blank" rel="noopener" class="btn-open-maps">
-              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Maps
-            </a>
-          </div>
-        </div>
-
-        <div>
-          <div class="detail-section-title">Property Owner</div>
-          <div class="owner-contact-card">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div id="detOwnerInitials" style="width: 44px; height: 44px; background: #2563EB; color: #ffffff; font-weight: 800; border-radius: 50%; display: flex; align-items: center; justify-content: center;">PO</div>
-              <div>
-                <h4 id="detOwnerName" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">Property Owner</h4>
-                <p style="font-size: 0.78rem; color: #64748b;" id="detOwnerEmail">owner@dormfinder.com</p>
+        <article class="detail-info-panel">
+          <header class="detail-section detail-header">
+            <div class="detail-header-main">
+              <div class="detail-title-row">
+                <h1 id="detPropName">Sunrise Dormitory</h1>
+              </div>
+              <div class="detail-badges-row">
+                <span class="badge-type" id="detPropType">Dormitory</span>
+                <span><i class="fa-solid fa-location-dot"></i> <span id="detPropLocation">Minglanilla, Cebu</span></span>
+                <span><i class="fa-regular fa-circle-check"></i> <span id="detPropSlots">Available</span></span>
+                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-star"></i> <span id="detPropRating">New</span></span>
               </div>
             </div>
-            <button class="btn-msg-owner" onclick="handleProtectedAction('message')"><i class="fa-regular fa-message"></i> Message</button>
-          </div>
-        </div>
+          </header>
+
+          <section class="detail-section">
+            <h2 class="detail-section-title"><i class="fa-regular fa-file-lines"></i> About this property</h2>
+            <div class="detail-desc-box" id="detPropDesc">Description goes here...</div>
+          </section>
+
+          <section class="detail-section">
+            <h2 class="detail-section-title"><i class="fa-regular fa-circle-check"></i> Amenities</h2>
+            <div class="detail-amenities-grid" id="detAmenitiesContainer"></div>
+          </section>
+
+          <section class="detail-section">
+            <h2 class="detail-section-title"><i class="fa-solid fa-shield-halved"></i> House Rules</h2>
+            <div class="detail-rules-box" id="detPropRules">No visitors after 10PM.</div>
+          </section>
+
+          <section class="detail-section">
+            <h2 class="detail-section-title"><i class="fa-solid fa-route"></i> Location &amp; Directions</h2>
+            <div class="scc-walk-highlight" aria-label="Walking distance to St. Cecilia's College">
+              <div class="scc-walk-highlight-copy">
+                <strong><i class="fa-solid fa-person-walking"></i> Near St. Cecilia’s College</strong>
+                <span><span id="detRouteDistance">—</span> · <span id="detRouteDuration">—</span></span>
+              </div>
+              <button type="button" class="btn-view-route" id="detViewRouteBtn"><i class="fa-solid fa-person-walking"></i> View Route</button>
+            </div>
+            <div class="scc-directions-panel">
+              <div class="scc-directions-row"><span>Property</span><strong id="detRoutePropertyName">—</strong></div>
+              <div class="scc-directions-row"><span>Destination</span><strong>St. Cecilia’s College</strong></div>
+            </div>
+            <div class="detail-map-box">
+              <div id="detMap" style="width:100%;height:100%;"></div>
+              <div class="campus-map-legend" aria-label="Map legend">
+                <span><i class="legend-dorm"></i> Dorm</span>
+                <span><i class="fa-solid fa-graduation-cap legend-scc"></i> SCC · St. Cecilia’s College</span>
+                <span id="detCampusDistance">Walking route to SCC</span>
+              </div>
+              <a id="detMapLink" href="https://www.openstreetmap.org" target="_blank" rel="noopener" class="btn-open-maps">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Maps
+              </a>
+            </div>
+          </section>
+
+          <section class="detail-section detail-section-last">
+            <h2 class="detail-section-title"><i class="fa-regular fa-user"></i> Property Owner</h2>
+            <div class="owner-contact-card">
+              <button type="button" class="owner-profile-trigger" id="detOwnerCard" onclick="openOwnerProfile()" aria-label="View owner profile">
+                <div style="display: flex; align-items: center; gap: 12px; min-width:0; text-align:left;">
+                  <div id="detOwnerInitials" style="width: 44px; height: 44px; background: #2563EB; color: #ffffff; font-weight: 800; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink:0;">PO</div>
+                  <div style="min-width:0;">
+                    <h4 id="detOwnerName" style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin:0;">Property Owner</h4>
+                    <p style="font-size: 0.78rem; color: #64748b; margin:2px 0 0;" id="detOwnerEmail">owner@dormfinder.com</p>
+                    <div style="font-size:0.72rem;font-weight:700;color:#2563EB;margin-top:4px;">View owner profile →</div>
+                  </div>
+                </div>
+              </button>
+              <button class="btn-msg-owner" onclick="handleProtectedAction('message')"><i class="fa-regular fa-message"></i> Message</button>
+            </div>
+          </section>
+        </article>
 
         <!-- REVIEWS & RECOMMENDATIONS -->
         <div class="rv-section">
@@ -272,15 +301,30 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="ownerProfileModal" onclick="if(event.target===this) closeOwnerProfile()">
+    <div class="modal-card owner-profile-modal" role="dialog" aria-modal="true" aria-labelledby="ownerProfileTitle">
+      <div class="modal-header-row">
+        <div>
+          <h3 id="ownerProfileTitle">Owner profile</h3>
+          <div class="modal-sub" id="ownerProfileSub">Details from this listing’s owner</div>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeOwnerProfile()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="ownerProfileBody"></div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/scc-walking.js"></script>
   <script>
-    // ── Shared map helper: one Leaflet map per container, pin follows the selected property ──
+    // ── Shared map helper: dorm + fixed SCC pin + walking route layer ──
     const _dfDetailMaps = {};
     function dfShowPropertyMap(containerId, lat, lon, name) {
       const el = document.getElementById(containerId);
       if (!el || typeof L === 'undefined') return;
       lat = parseFloat(lat); lon = parseFloat(lon);
       if (!isFinite(lat) || !isFinite(lon)) { lat = 10.2480; lon = 123.7850; }
+      const school = (window.DfSccWalking && DfSccWalking.state.school) || DfSccWalking.DEFAULT_SCC;
 
       let m = _dfDetailMaps[containerId];
       if (!m) {
@@ -292,16 +336,23 @@
         const icon = L.divIcon({ className: '', html: '<div class="df-pin"></div>',
           iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -30] });
         const marker = L.marker([lat, lon], { icon }).addTo(map);
+        const sccIcon = L.divIcon({ className: 'df-campus-marker',
+          html: '<div class="df-campus-pin"><i class="fa-solid fa-graduation-cap"></i></div>',
+          iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -30] });
+        const campusMarker = L.marker([school.lat, school.lon], { icon: sccIcon }).addTo(map);
+        campusMarker.bindTooltip('SCC', { permanent: true, direction: 'right', offset: [8, -18], className: 'df-scc-name-tooltip' });
         map.on('click', () => map.scrollWheelZoom.enable());
-        // The map lives in a hidden tab until a property is opened, so resize it when it appears
         if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(el);
-        m = _dfDetailMaps[containerId] = { map, marker };
+        m = _dfDetailMaps[containerId] = { map, marker, campusMarker, routeLayer: null };
       }
       m.marker.setLatLng([lat, lon]);
       m.marker.unbindTooltip();
       if (name) m.marker.bindTooltip(name, { direction: 'top', offset: [0, -30] });
-      m.map.setView([lat, lon], 16);
+      m.campusMarker.setLatLng([school.lat, school.lon]);
+      if (m.routeLayer) { m.map.removeLayer(m.routeLayer); m.routeLayer = null; }
+      m.map.fitBounds([[lat, lon], [school.lat, school.lon]], { padding: [28, 28], maxZoom: 15 });
       setTimeout(() => m.map.invalidateSize(), 80);
+      return m;
     }
     /* ══════════ AMENITY PRICES (each amenity is free or has a monthly price) ══════════ */
     function dfEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -364,7 +415,10 @@
         const data = await res.json();
         if (res.ok && data.success) {
           allProperties = data.properties;
+          if (data.school) DfSccWalking.state.school = data.school;
+          DfSccWalking.state.orsConfigured = !!data.orsConfigured;
           applyFilters();
+          DfSccWalking.hydrateProperties(allProperties, { onUpdate: () => applyFilters() });
         }
       } catch (err) {
         console.error('Failed to load database properties:', err);
@@ -406,6 +460,18 @@
         filtered.sort((a, b) => parseInt(a.rawRent || 0) - parseInt(b.rawRent || 0));
       } else if (sortOption === 'price-high') {
         filtered.sort((a, b) => parseInt(b.rawRent || 0) - parseInt(a.rawRent || 0));
+      } else if (sortOption === 'nearest-scc') {
+        filtered.sort((a, b) => {
+          const da = a.walkDistanceM == null ? Number.POSITIVE_INFINITY : Number(a.walkDistanceM);
+          const db = b.walkDistanceM == null ? Number.POSITIVE_INFINITY : Number(b.walkDistanceM);
+          return da - db;
+        });
+      } else if (sortOption === 'farthest-scc') {
+        filtered.sort((a, b) => {
+          const da = a.walkDistanceM == null ? -1 : Number(a.walkDistanceM);
+          const db = b.walkDistanceM == null ? -1 : Number(b.walkDistanceM);
+          return db - da;
+        });
       }
 
       renderListings(filtered);
@@ -441,10 +507,14 @@
                   <div class="dorm-rating"><i class="fa-solid fa-star"></i> ${Number(p.reviewCount) > 0 ? Number(p.rating).toFixed(1) : 'New'}</div>
                 </div>
                 <div class="dorm-location">${escHtml(browserPropertyLocation(p))}</div>
+                ${DfSccWalking.cardWalkHtml(p)}
               </div>
               <div class="dorm-footer-info">
-                <span><i class="fa-solid fa-location-dot"></i> Minglanilla</span>
-                <div class="dorm-price">${p.rent}<span>/mo</span>${dfAmenityFees(p) > 0 ? `<div class="dorm-total">${dfPeso(dfTotalMonthly(p))} total with amenities</div>` : ''}</div>
+                <div>
+                  <span><i class="fa-solid fa-location-dot"></i> Minglanilla</span>
+                  <div class="dorm-price">${p.rent}<span>/mo</span>${dfAmenityFees(p) > 0 ? `<div class="dorm-total">${dfPeso(dfTotalMonthly(p))} total with amenities</div>` : ''}</div>
+                </div>
+                <button class="btn-view-route" onclick="event.stopPropagation(); DfSccWalking.openRouteModal({id:${p.id}, name:${JSON.stringify(p.name)}})"><i class="fa-solid fa-person-walking"></i> View Route</button>
               </div>
             </div>
           </div>
@@ -527,16 +597,32 @@
         bookBtn.textContent = blocked ? `Currently ${availKey}` : 'Submit Booking Request';
       }
 
-      // Pinned location (same logic as the owner dashboard)
+      // Pinned location + actual walking route to St. Cecilia's College
       const lat = parseFloat(p.lat) || 10.2480;
       const lon = parseFloat(p.lon) || 123.7850;
-      dfShowPropertyMap('detMap', lat, lon, p.name);
+      const mapApi = dfShowPropertyMap('detMap', lat, lon, p.name);
       document.getElementById('detMapLink').href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+      document.getElementById('detRoutePropertyName').textContent = p.name || '—';
+      document.getElementById('detRouteDistance').textContent = p.walkDistanceM != null ? DfSccWalking.formatDistance(p.walkDistanceM) : 'Calculating…';
+      document.getElementById('detRouteDuration').textContent = p.walkDurationS != null ? DfSccWalking.formatDuration(p.walkDurationS) : 'Calculating…';
+      document.getElementById('detCampusDistance').textContent = 'Loading walking route…';
+      document.getElementById('detViewRouteBtn').onclick = () => DfSccWalking.openRouteModal(p);
+      DfSccWalking.paintRouteOnDetailMap(mapApi, p, { statusEl: document.getElementById('detCampusDistance') }).then((route) => {
+        if (!route || activeProperty !== p) return;
+        document.getElementById('detRouteDistance').textContent = DfSccWalking.formatDistance(route.distanceM) || '—';
+        document.getElementById('detRouteDuration').textContent = DfSccWalking.formatDuration(route.durationS) || '—';
+        applyFilters();
+      });
 
       const ownerName = p.owner_name || 'Property Owner';
-      const ownerEmail = p.owner_email || 'owner@dormfinder.com';
+      const ownerEmail = p.owner_email || '';
+      const detOwnerCard = document.getElementById('detOwnerCard');
+      if (detOwnerCard) {
+        detOwnerCard.dataset.ownerEmail = ownerEmail;
+        detOwnerCard.disabled = !ownerEmail;
+      }
       document.getElementById('detOwnerName').textContent = ownerName;
-      document.getElementById('detOwnerEmail').textContent = ownerEmail;
+      document.getElementById('detOwnerEmail').textContent = ownerEmail || 'Not provided';
       document.getElementById('detOwnerInitials').textContent = ownerName.slice(0, 2).toUpperCase();
 
       // Photo gallery (same layout as the owner dashboard)
@@ -1006,6 +1092,74 @@
         </div>`;
     }
 
+    function closeOwnerProfile() {
+      document.getElementById('ownerProfileModal')?.classList.remove('open');
+    }
+    function ownerProfileOrNA(v) {
+      const s = String(v == null ? '' : v).trim();
+      return s || 'Not provided';
+    }
+    async function openOwnerProfile() {
+      const email = (document.getElementById('detOwnerCard')?.dataset?.ownerEmail || activeProperty?.owner_email || '').trim().toLowerCase();
+      if (!email) { alert('Owner profile is not available for this listing.'); return; }
+      const modal = document.getElementById('ownerProfileModal');
+      const body = document.getElementById('ownerProfileBody');
+      body.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">Loading owner profile…</p>';
+      modal.classList.add('open');
+      try {
+        const res = await fetch('/api/owners/profile?email=' + encodeURIComponent(email));
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          body.innerHTML = `<p style="color:#64748b;">${escHtml(data.message || 'Could not load owner profile.')}</p>`;
+          return;
+        }
+        const o = data.owner || {};
+        const name = o.name || 'Property Owner';
+        const mail = o.email || email;
+        const business = String(o.businessName || '').trim();
+        const ownerType = String(o.ownerType || '').trim();
+        const phone = String(o.phone || '').trim();
+        const address = String(o.address || '').trim();
+        const bio = String(o.bio || '').trim();
+        const since = String(o.memberSince || '').trim();
+        const listingCount = Number(o.listingCount ?? 0);
+        document.getElementById('ownerProfileTitle').textContent = 'Owner profile';
+        document.getElementById('ownerProfileSub').textContent = business || 'Details from this listing’s owner';
+        const facts = [];
+        if (ownerType) facts.push(['Owner type', ownerType]);
+        if (phone) facts.push(['Phone', phone]);
+        if (address) facts.push(['Address', address]);
+        if (bio) facts.push(['About', bio]);
+        if (since) facts.push(['Member since', since]);
+        const factsHtml = facts.length
+          ? `<div class="owner-profile-facts">${facts.map(([label, value]) =>
+              `<div class="owner-profile-fact"><span>${escHtml(label)}</span><strong>${escHtml(value)}</strong></div>`
+            ).join('')}</div>`
+          : `<p class="owner-profile-empty">This owner hasn’t added extra profile details yet.</p>`;
+        body.innerHTML = `
+          <div class="owner-profile-head">
+            <div class="owner-profile-avatar" aria-hidden="true">${escHtml(name.slice(0, 2).toUpperCase())}</div>
+            <div style="min-width:0;">
+              <div class="owner-profile-name">${escHtml(name)}</div>
+              <div class="owner-profile-email">${escHtml(mail)}</div>
+            </div>
+          </div>
+          <div class="owner-profile-meta">
+            <span class="owner-profile-chip"><i class="fa-solid fa-house" aria-hidden="true"></i> ${escHtml(String(listingCount))} active listing${listingCount === 1 ? '' : 's'}</span>
+            ${business ? `<span class="owner-profile-chip"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> ${escHtml(business)}</span>` : ''}
+          </div>
+          ${factsHtml}
+          <div class="owner-profile-actions">
+            <a class="op-btn op-btn-secondary" href="mailto:${escHtml(mail)}"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</a>
+            <button type="button" class="op-btn op-btn-primary" onclick="closeOwnerProfile(); handleProtectedAction('message')"><i class="fa-solid fa-message" aria-hidden="true"></i> Message</button>
+          </div>`;
+      } catch (err) {
+        body.innerHTML = '<p style="color:#64748b;">Could not connect to the server.</p>';
+      }
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeOwnerProfile();
+    });
 
 </script>
 

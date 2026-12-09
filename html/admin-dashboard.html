@@ -10,7 +10,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="css/premium.css"/>
-
   <link rel="stylesheet" href="css/admin-dashboard.css"/>
 </head>
 <body>
@@ -103,14 +102,19 @@
 
       <!-- OVERVIEW -->
       <div id="tab-overview" class="tab-view active">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Platform administration</p>
-            <h1>Welcome back, <span id="greet-name">Admin</span></h1>
+        <section class="ov-welcome" aria-label="Welcome">
+          <div class="ov-welcome-copy">
+            <p class="ov-welcome-kicker">Admin Overview</p>
+            <h1 class="ov-welcome-title">Welcome back, <span id="greet-name">Admin</span>!</h1>
+            <p class="ov-welcome-sub">A quick look at listings, users, bookings, and reports across DormFinder.</p>
           </div>
-        </div>
+          <div class="ov-welcome-actions">
+            <div class="ov-welcome-loc"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Minglanilla, Cebu</div>
+            <button type="button" class="ov-backup-btn" onclick="runAdminBackup()"><i class="fa-solid fa-database"></i> Backup database</button>
+          </div>
+        </section>
 
-        <div class="stats-grid">
+        <div class="stats-grid ov-stats">
           <div class="stat-card" role="button" tabindex="0" onclick="openAdminSummary('pending')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminSummary('pending')}">
             <div class="stat-icon-box yellow"><i class="fa-regular fa-clock"></i></div>
             <div class="stat-info"><div class="stat-value" id="stat-pending">0</div><div class="stat-label">Awaiting Approval</div></div>
@@ -129,198 +133,253 @@
           </div>
         </div>
 
-        <div class="overview-grid">
-          <div class="panel">
+        <div class="ov-summary-grid">
+          <section class="panel ov-panel" id="overview-attention-wrap" hidden>
             <div class="section-header-flex">
-              <div class="section-title-sm"><h2>Listings awaiting approval</h2><p>Newest submissions from property owners</p></div>
-              <button class="view-all-link" onclick="switchTab('listings')">View all</button>
+              <div class="section-title-sm"><h2>To Review</h2><p>Open items from across the platform</p></div>
             </div>
-            <div id="overview-pending"></div>
-          </div>
-          <div class="panel">
+            <div class="ov-attention-list" id="overview-attention"></div>
+          </section>
+
+          <section class="panel ov-panel ov-activity" id="overview-activity-wrap" hidden>
             <div class="section-header-flex">
-              <div class="section-title-sm"><h2>Recent bookings</h2><p>Latest student requests</p></div>
-              <button class="view-all-link" onclick="switchTab('bookings')">View all</button>
+              <div class="section-title-sm"><h2>Recent Activity</h2><p>Latest events from live records</p></div>
             </div>
-            <div id="overview-bookings"></div>
-          </div>
+            <div id="overview-activity"></div>
+          </section>
         </div>
       </div>
 
       <!-- LISTING APPROVALS -->
       <div id="tab-listings" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Verify property owners' submissions</p>
-            <h1>Listing Approvals</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Listing Approvals</h1>
+            <p class="df-page-hero-sub">Verify property owners' submissions before they appear to students.</p>
           </div>
-          <button onclick="adminBackfillBarangays()" id="backfillBarangayBtn" style="display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#334155;font:700 0.82rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;" title="Reverse-geocode existing properties that have no barangay set">
-            <i class="fa-solid fa-location-crosshairs"></i> Fix Barangays
-          </button>
-        </div>
-        <div class="filter-bar">
-          <div class="seg" id="listing-filter">
-            <button data-f="pending" class="active" onclick="setListingFilter('pending')">Pending<span class="count" id="c-pending">0</span></button>
-            <button data-f="approved" onclick="setListingFilter('approved')">Approved<span class="count" id="c-approved">0</span></button>
-            <button data-f="rejected" onclick="setListingFilter('rejected')">Rejected<span class="count" id="c-rejected">0</span></button>
-            <button data-f="archived" onclick="setListingFilter('archived')">Archived<span class="count" id="c-archived">0</span></button>
-            <button data-f="all" onclick="setListingFilter('all')">All<span class="count" id="c-all">0</span></button>
+          <div class="filter-bar">
+            <div class="seg" id="listing-filter">
+              <button data-f="pending" class="active" onclick="setListingFilter('pending')">Pending<span class="count" id="c-pending">0</span></button>
+              <button data-f="approved" onclick="setListingFilter('approved')">Approved<span class="count" id="c-approved">0</span></button>
+              <button data-f="rejected" onclick="setListingFilter('rejected')">Rejected<span class="count" id="c-rejected">0</span></button>
+              <button data-f="archived" onclick="setListingFilter('archived')">Archived<span class="count" id="c-archived">0</span></button>
+              <button data-f="all" onclick="setListingFilter('all')">All<span class="count" id="c-all">0</span></button>
+            </div>
+            <input type="text" class="search-input" id="listing-search" placeholder="Search by property or owner…" oninput="renderListings()"/>
           </div>
-          <input type="text" class="search-input" id="listing-search" placeholder="Search by property or owner…" oninput="renderListings()"/>
         </div>
         <div class="properties-grid" id="listings-grid"></div>
       </div>
 
       <!-- DEACTIVATED PROPERTIES -->
       <div id="tab-deactivated" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Listings hidden from student browsing and booking</p>
-            <h1>Deactivated Properties</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Deactivated Properties</h1>
+            <p class="df-page-hero-sub">Listings hidden from student browsing and booking.</p>
           </div>
-        </div>
-        <div class="filter-bar">
-          <input type="text" class="search-input" id="deactivated-search" placeholder="Search property, owner, or reason…" oninput="renderDeactivatedProperties()"/>
+          <div class="filter-bar">
+            <input type="text" class="search-input" id="deactivated-search" placeholder="Search property, owner, or reason…" oninput="renderDeactivatedProperties()"/>
+          </div>
         </div>
         <div class="properties-grid" id="deactivated-grid"></div>
       </div>
 
       <!-- USERS -->
       <div id="tab-users" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Student and owner accounts</p>
-            <h1>Users</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Users</h1>
+            <p class="df-page-hero-sub">Student and owner accounts across the platform.</p>
+          </div>
+          <div class="stats-grid user-stats">
+            <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('all')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('all')}"><div class="stat-icon-box"><i class="fa-solid fa-users"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-total">—</div><div class="stat-label">Total Users</div></div></div>
+            <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('student')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('student')}"><div class="stat-icon-box green"><i class="fa-solid fa-graduation-cap"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-students">—</div><div class="stat-label">Students</div></div></div>
+            <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('owner')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('owner')}"><div class="stat-icon-box yellow"><i class="fa-solid fa-building-user"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-owners">—</div><div class="stat-label">Property Owners</div></div></div>
+            <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('suspended')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('suspended')}"><div class="stat-icon-box red"><i class="fa-solid fa-user-lock"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-suspended">—</div><div class="stat-label">Suspended Accounts</div></div></div>
+          </div>
+          <div class="filter-bar">
+            <input type="text" class="search-input" id="user-search" placeholder="Search by name or email…" oninput="userPage=1;renderUsers()"/>
+            <select class="select-input" id="user-role" onchange="userPage=1;renderUsers()">
+              <option value="">All roles</option><option value="student">Student</option><option value="owner">Owner</option><option value="admin">Admin</option>
+            </select>
+            <select class="select-input" id="user-status" onchange="userPage=1;renderUsers()"><option value="all" selected>All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select>
           </div>
         </div>
-        <div class="stats-grid user-stats">
-          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('all')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('all')}"><div class="stat-icon-box"><i class="fa-solid fa-users"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-total">—</div><div class="stat-label">Total Users</div></div></div>
-          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('student')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('student')}"><div class="stat-icon-box green"><i class="fa-solid fa-graduation-cap"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-students">—</div><div class="stat-label">Students</div></div></div>
-          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('owner')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('owner')}"><div class="stat-icon-box yellow"><i class="fa-solid fa-building-user"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-owners">—</div><div class="stat-label">Property Owners</div></div></div>
-          <div class="stat-card" role="button" tabindex="0" onclick="openUserSummary('suspended')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserSummary('suspended')}"><div class="stat-icon-box red"><i class="fa-solid fa-user-lock"></i></div><div class="stat-info"><div class="stat-value" id="user-stat-suspended">—</div><div class="stat-label">Suspended Accounts</div></div></div>
+        <div class="users-admin-layout">
+          <div class="users-admin-main">
+            <div class="table-card"><div class="table-wrap">
+              <table>
+                <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Contact</th><th>Listings / account</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div><div class="user-pagination"><span id="user-page-label"></span><button class="btn btn-ghost" id="user-prev" onclick="changeUserPage(-1)">Previous</button><button class="btn btn-ghost" id="user-next" onclick="changeUserPage(1)">Next</button></div></div>
+          </div>
+          <aside class="user-detail-panel" id="userDetailPanel" aria-hidden="true">
+            <div class="user-detail-panel-inner" id="userDetailBody">
+              <div class="user-detail-empty">Select a user to view details</div>
+            </div>
+          </aside>
         </div>
-        <div class="filter-bar">
-          <input type="text" class="search-input" id="user-search" placeholder="Search by name or email…" oninput="userPage=1;renderUsers()"/>
-          <select class="select-input" id="user-role" onchange="userPage=1;renderUsers()">
-            <option value="">All roles</option><option value="student">Student</option><option value="owner">Owner</option><option value="admin">Admin</option>
-          </select>
-          <select class="select-input" id="user-status" onchange="userPage=1;renderUsers()"><option value="all" selected>All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select>
-        </div>
-        <div class="table-card"><div class="table-wrap">
-          <table>
-            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Contact</th><th>Listings / account</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="users-tbody"></tbody>
-          </table>
-        </div><div class="user-pagination"><span id="user-page-label"></span><button class="btn btn-ghost" id="user-prev" onclick="changeUserPage(-1)">Previous</button><button class="btn btn-ghost" id="user-next" onclick="changeUserPage(1)">Next</button></div></div>
       </div>
 
       <!-- BOOKINGS -->
       <div id="tab-bookings" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>All booking requests across DormFinder</p>
-            <h1>Bookings</h1>
+        <div class="bk-admin-page">
+          <div class="bk-admin-header">
+            <div>
+              <h1 class="bk-admin-title">Bookings</h1>
+              <p class="bk-admin-sub">All booking requests across DormFinder</p>
+            </div>
+            <div class="seg bk-admin-filters" id="booking-filter" role="tablist">
+              <button type="button" data-f="all" class="active" onclick="setBookingFilter('all')">All<span class="count" id="bk-count-all">0</span></button>
+              <button type="button" data-f="pending" onclick="setBookingFilter('pending')">Pending<span class="count" id="bk-count-pending">0</span></button>
+              <button type="button" data-f="approved" onclick="setBookingFilter('approved')">Approved<span class="count" id="bk-count-approved">0</span></button>
+            </div>
+          </div>
+
+          <div class="bk-admin-layout">
+            <div class="bk-admin-list" id="bookings-list" aria-label="Booking requests"></div>
+            <aside class="bk-admin-panel" id="bookingDetailPanel" aria-hidden="true">
+              <div class="bk-admin-panel-inner" id="bookingDetailBody">
+                <div class="bk-admin-panel-empty">Select a booking to view details</div>
+              </div>
+            </aside>
           </div>
         </div>
-        <div class="table-card"><div class="table-wrap">
-          <table>
-            <thead><tr><th>Student</th><th>Property</th><th>Room</th><th>Move-in</th><th>Monthly</th><th>Status</th></tr></thead>
-            <tbody id="bookings-tbody"></tbody>
-          </table>
-        </div></div>
       </div>
 
       <!-- TRANSACTIONS (commission earnings) -->
       <div id="tab-transactions" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Monthly 3% listing commission · PayMongo GCash checkout</p>
-            <h1>Transactions</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading has-actions">
+            <div>
+              <h1 class="df-page-hero-title">Transactions</h1>
+              <p class="df-page-hero-sub">Monthly 3% listing commission · PayMongo GCash checkout.</p>
+            </div>
+            <div class="tx-actions">
+              <button class="btn btn-ghost" onclick="openBulkCommissionStatus()"><i class="fa-solid fa-list-check"></i> Manage older records</button>
+              <button class="btn btn-ghost" onclick="exportTransactions()"><i class="fa-solid fa-download"></i> Export CSV</button>
+            </div>
           </div>
-          <div class="tx-actions">
-            <button class="btn btn-ghost" onclick="openBulkCommissionStatus()"><i class="fa-solid fa-list-check"></i> Manage older records</button>
-            <button class="btn btn-ghost" onclick="exportTransactions()"><i class="fa-solid fa-download"></i> Export CSV</button>
-          </div>
-        </div>
-        <div class="stats-grid cols-4">
-          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
-            <div class="stat-icon-box green"><i class="fa-solid fa-peso-sign"></i></div>
-            <div class="stat-info"><div class="stat-value" id="tx-total">₱0</div><div class="stat-label">Total commission earned</div></div>
-          </div>
-          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
-            <div class="stat-icon-box"><i class="fa-regular fa-calendar"></i></div>
-            <div class="stat-info"><div class="stat-value" id="tx-month">₱0</div><div class="stat-label">Earned this month</div></div>
-          </div>
-          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
-            <div class="stat-icon-box green"><i class="fa-solid fa-circle-check"></i></div>
-            <div class="stat-info"><div class="stat-value" id="tx-paid">0</div><div class="stat-label">Paid commissions</div></div>
-          </div>
-          <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
-            <div class="stat-icon-box yellow"><i class="fa-regular fa-clock"></i></div>
-            <div class="stat-info"><div class="stat-value" id="tx-unpaid">0</div><div class="stat-label">Waiting for payment</div></div>
+          <div class="stats-grid cols-4">
+            <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+              <div class="stat-icon-box green"><i class="fa-solid fa-peso-sign"></i></div>
+              <div class="stat-info"><div class="stat-value" id="tx-total">₱0</div><div class="stat-label">Total commission earned</div></div>
+            </div>
+            <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+              <div class="stat-icon-box"><i class="fa-regular fa-calendar"></i></div>
+              <div class="stat-info"><div class="stat-value" id="tx-month">₱0</div><div class="stat-label">Earned this month</div></div>
+            </div>
+            <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+              <div class="stat-icon-box green"><i class="fa-solid fa-circle-check"></i></div>
+              <div class="stat-info"><div class="stat-value" id="tx-paid">0</div><div class="stat-label">Paid commissions</div></div>
+            </div>
+            <div class="stat-card" role="button" tabindex="0" onclick="focusMonthlyPaymentRecords()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focusMonthlyPaymentRecords()}">
+              <div class="stat-icon-box yellow"><i class="fa-regular fa-clock"></i></div>
+              <div class="stat-info"><div class="stat-value" id="tx-unpaid">0</div><div class="stat-label">Waiting for payment</div></div>
+            </div>
           </div>
         </div>
         <div class="method-line" id="tx-methods"></div>
-        <h2 style="font-size:1.05rem;font-weight:800;color:#0f172a;margin:1rem 0 .5rem">Monthly payment records</h2>
-        <p class="method-line">Only GCash is accepted for monthly commission payments. Paid status is recorded after PayMongo confirms the transaction.</p>
-        <div class="table-card" id="monthlyPaymentTableCard"><div class="table-wrap">
-          <table>
-            <thead><tr><th>Billing month</th><th>Owner</th><th>Property</th><th>Monthly room rent</th><th>Commission · 3%</th><th>Payment method</th><th>PayMongo reference</th><th>Status</th><th>Payment date</th></tr></thead>
-            <tbody id="monthly-tx-tbody"></tbody>
-          </table>
-        </div></div>
-        <h2 style="font-size:1.05rem;font-weight:800;color:#0f172a;margin:1.5rem 0 .5rem">Earlier listing-level commission records</h2>
-        <div class="filter-bar">
-          <div class="seg" id="tx-filter">
-            <button data-f="all" class="active" onclick="setTxFilter('all')">All</button>
-            <button data-f="paid" onclick="setTxFilter('paid')">Paid</button>
-            <button data-f="unpaid" onclick="setTxFilter('unpaid')">Unpaid</button>
-          </div>
-          <input type="text" class="search-input" id="tx-search" placeholder="Search by owner or property…" oninput="renderTransactions()"/>
+        <p class="method-line tx-gcash-note">Payments are GCash via PayMongo.</p>
+
+        <div class="tx-panel-tabs seg" id="tx-panel-tabs" role="tablist">
+          <button type="button" class="active" data-panel="current" onclick="setTxPanel('current')">Current monthly</button>
+          <button type="button" data-panel="earlier" onclick="setTxPanel('earlier')">Earlier records</button>
         </div>
-        <div class="table-card"><div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Owner</th><th>Property</th><th>Total monthly room rent</th><th>Commission</th><th>Method</th><th>Transaction reference</th><th>Status</th><th></th></tr></thead>
-            <tbody id="tx-tbody"></tbody>
-          </table>
-        </div></div>
+
+        <div id="tx-panel-current" class="tx-panel">
+          <div class="table-card" id="monthlyPaymentTableCard"><div class="table-wrap">
+            <table>
+              <thead><tr><th>Billing month</th><th>Owner</th><th>Property</th><th>Monthly room rent</th><th>Commission · 3%</th><th>PayMongo reference</th><th>Status</th><th>Payment date</th></tr></thead>
+              <tbody id="monthly-tx-tbody"></tbody>
+            </table>
+          </div></div>
+        </div>
+
+        <div id="tx-panel-earlier" class="tx-panel" hidden>
+          <div class="filter-bar">
+            <div class="seg" id="tx-filter">
+              <button data-f="all" class="active" onclick="setTxFilter('all')">All</button>
+              <button data-f="paid" onclick="setTxFilter('paid')">Paid</button>
+              <button data-f="unpaid" onclick="setTxFilter('unpaid')">Unpaid</button>
+            </div>
+            <input type="text" class="search-input" id="tx-search" placeholder="Search by owner or property…" oninput="renderTransactions()"/>
+          </div>
+          <div class="table-card"><div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Owner</th><th>Property</th><th>Total monthly room rent</th><th>Commission</th><th>Transaction reference</th><th>Status</th><th></th></tr></thead>
+              <tbody id="tx-tbody"></tbody>
+            </table>
+          </div></div>
+        </div>
       </div>
 
       <!-- REPORTS -->
       <div id="tab-reports" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Reports from students about properties and owners</p>
-            <h1>Reports</h1>
+        <div class="reports-page-header">
+          <div class="reports-page-title-row">
+            <div>
+              <h1 class="reports-page-title">Reports</h1>
+              <p class="reports-page-sub">Student reports about properties and owners</p>
+            </div>
+          </div>
+          <div class="reports-toolbar">
+            <div class="seg" id="report-filter">
+              <button data-f="open" class="active" onclick="setReportFilter('open')">Open<span class="count" id="c-rep-open">0</span></button>
+              <button data-f="resolved" onclick="setReportFilter('resolved')">Resolved<span class="count" id="c-rep-resolved">0</span></button>
+              <button data-f="all" onclick="setReportFilter('all')">All<span class="count" id="c-rep-all">0</span></button>
+            </div>
+            <input type="search" class="search-input" id="report-search" placeholder="Search issue, property, or reporter…" oninput="renderReports()" autocomplete="off"/>
           </div>
         </div>
-        <div class="filter-bar">
-          <div class="seg" id="report-filter">
-            <button data-f="open" class="active" onclick="setReportFilter('open')">Open<span class="count" id="c-rep-open">0</span></button>
-            <button data-f="resolved" onclick="setReportFilter('resolved')">Resolved<span class="count" id="c-rep-resolved">0</span></button>
-            <button data-f="all" onclick="setReportFilter('all')">All<span class="count" id="c-rep-all">0</span></button>
+        <div class="table-card reports-table-card">
+          <div class="table-wrap">
+            <table class="reports-table" aria-label="Reports">
+              <thead>
+                <tr>
+                  <th>Issue</th>
+                  <th>Property</th>
+                  <th>Reporter</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="report-list"></tbody>
+            </table>
           </div>
         </div>
-        <div class="report-list" id="report-list"></div>
       </div>
 
       <!-- CONTACT MESSAGES -->
       <div id="tab-contact-messages" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Messages sent through the public Contact Us form</p>
-            <h1>Contact Messages</h1>
+        <div class="cm-admin-page">
+          <div class="df-page-hero">
+            <div class="df-page-hero-heading">
+              <h1 class="df-page-hero-title">Contact Messages</h1>
+              <p class="df-page-hero-sub">Messages sent through the public Contact Us form.</p>
+            </div>
+            <div class="filter-bar cm-admin-filters">
+              <div class="seg" id="contact-message-filter">
+                <button type="button" data-f="open" class="active" onclick="setContactMessageFilter('open')">Open<span class="count" id="c-contact-open">0</span></button>
+                <button type="button" data-f="resolved" onclick="setContactMessageFilter('resolved')">Resolved<span class="count" id="c-contact-resolved">0</span></button>
+                <button type="button" data-f="all" onclick="setContactMessageFilter('all')">All<span class="count" id="c-contact-all">0</span></button>
+              </div>
+              <input type="text" class="search-input" id="contact-message-search" placeholder="Search name, email, or subject…" oninput="renderContactMessages()"/>
+            </div>
+          </div>
+          <div class="cm-admin-layout">
+            <div class="cm-admin-list" id="contact-message-list" aria-label="Contact messages"></div>
+            <aside class="cm-admin-panel" id="contactMessagePanel" aria-hidden="true">
+              <div class="cm-admin-panel-inner" id="contactMessageBody">
+                <div class="cm-admin-panel-empty">Select a message to view details</div>
+              </div>
+            </aside>
           </div>
         </div>
-        <div class="filter-bar">
-          <div class="seg" id="contact-message-filter">
-            <button data-f="open" class="active" onclick="setContactMessageFilter('open')">Open<span class="count" id="c-contact-open">0</span></button>
-            <button data-f="resolved" onclick="setContactMessageFilter('resolved')">Resolved<span class="count" id="c-contact-resolved">0</span></button>
-            <button data-f="all" onclick="setContactMessageFilter('all')">All<span class="count" id="c-contact-all">0</span></button>
-          </div>
-          <input type="text" class="search-input" id="contact-message-search" placeholder="Search name, email, or subject…" oninput="renderContactMessages()"/>
-        </div>
-        <div class="report-list" id="contact-message-list"></div>
+        <div class="cm-admin-backdrop" id="contactMessageBackdrop" onclick="closeContactMessagePanel()" hidden></div>
       </div>
 
     </div>
@@ -408,6 +467,14 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="reportDetailModal" onclick="if(event.target===this)closeReportDetailModal()">
+    <div class="modal-card report-detail-card" role="dialog" aria-modal="true" aria-labelledby="reportDetailTitle">
+      <div id="reportDetailBody" class="report-detail-body">
+        <div class="empty-inline">Loading report…</div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="listingActionModal" onclick="if(event.target===this)closeListingActionModal()">
     <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="listingActionTitle" style="max-width:480px">
       <div class="modal-header-row"><div><h3 id="listingActionTitle">Confirm listing action</h3><div class="modal-sub" id="listingActionText"></div></div><button class="modal-close-btn" onclick="closeListingActionModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -434,8 +501,11 @@
     }
 
     let listings = [], users = [], bookings = [], commissions = [], monthlyPayments = [], monthlyBillingMonth = '', txSummary = {}, reports = [], contactMessages = [], userStats = {};
-    let txFilter = 'all', reportFilter = 'open';
+    let txFilter = 'all', txPanel = 'current', reportFilter = 'open';
     let contactMessageFilter = 'open';
+    let bookingFilter = 'all';
+    let selectedBookingId = null;
+    let selectedContactMessageId = null;
     let listingFilter = 'pending';
     let userPage = 1;
     let reviewing = null;
@@ -485,6 +555,7 @@
     function switchTab(name) {
       document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
       document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      if (name !== 'contact-messages' && typeof closeContactMessagePanel === 'function') closeContactMessagePanel();
       window.scrollTo(0, 0);
     }
 
@@ -510,6 +581,7 @@
     }
 
     function focusMonthlyPaymentRecords() {
+      setTxPanel('current');
       document.getElementById('monthlyPaymentTableCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -564,7 +636,9 @@
       const count = s => listings.filter(l => l.status === s).length;
       document.getElementById('stat-pending').textContent = count('pending');
       document.getElementById('stat-approved').textContent = count('approved');
-      document.getElementById('stat-users').textContent = users.length;
+      const ovStudents = Number(userStats.students ?? users.filter(u => u.role === 'student').length);
+      const ovOwners = Number(userStats.owners ?? users.filter(u => u.role === 'owner').length);
+      document.getElementById('stat-users').textContent = ovStudents + ovOwners;
       document.getElementById('stat-bookings').textContent = bookings.length;
       document.getElementById('badge-pending').textContent = count('pending');
       document.getElementById('badge-pending').style.display = count('pending') ? '' : 'none';
@@ -588,28 +662,155 @@
     }
 
     // ── Overview ─────────────────────────────────────────────────────────
-    function renderOverview() {
-      const pend = listings.filter(l => l.status === 'pending').slice(0, 5);
-      document.getElementById('overview-pending').innerHTML = pend.length ? pend.map(l => `
-        <div class="row-item">
-          <div class="row-thumb" style="${bg(l.image)}"></div>
-          <div class="row-main">
-            <div class="row-title">${esc(l.name)}</div>
-            <div class="row-sub">by ${esc(l.owner_name)} · ${esc(l.rent)}/mo</div>
-          </div>
-          <button class="btn btn-review" onclick="openReview(${l.id})">Review</button>
-        </div>`).join('') : '<div class="empty-inline">Nothing waiting. All listings are reviewed.</div>';
+    let overviewActivityActions = [];
+    function overviewTime(value) {
+      if (!value) return 0;
+      const t = Date.parse(String(value).replace(' ', 'T'));
+      return Number.isFinite(t) ? t : 0;
+    }
+    function runOverviewActivity(i) {
+      const fn = overviewActivityActions[i];
+      if (typeof fn === 'function') fn();
+    }
 
-      const recent = bookings.slice(0, 5);
-      document.getElementById('overview-bookings').innerHTML = recent.length ? recent.map(b => `
-        <div class="row-item">
-          <div class="avatar-sm">${esc(initials(b.student_name))}</div>
-          <div class="row-main">
-            <div class="row-title">${esc(b.student_name)}</div>
-            <div class="row-sub">${esc(b.property_name)} · ${esc(b.room_name)}</div>
-          </div>
-          <span class="pill ${esc(b.status)}">${esc(b.status)}</span>
-        </div>`).join('') : '<div class="empty-inline">No bookings yet.</div>';
+    function renderOverview() {
+      const pendingListings = listings.filter(l => l.status === 'pending' && !l.archivedAt).length;
+      const openReports = reports.filter(r => String(r.status || '').toLowerCase() === 'open').length;
+      const pendingBookings = bookings.filter(b => String(b.status || '').toLowerCase() === 'pending').length;
+
+      const attentionItems = [];
+      if (pendingListings > 0) {
+        attentionItems.push({
+          icon: 'fa-clipboard-check',
+          tone: 'yellow',
+          label: 'Listing approvals',
+          count: pendingListings,
+          detail: pendingListings === 1 ? '1 listing pending' : `${pendingListings} listings pending`,
+          action: () => { switchTab('listings'); setListingFilter('pending'); }
+        });
+      }
+      if (openReports > 0) {
+        attentionItems.push({
+          icon: 'fa-flag',
+          tone: 'red',
+          label: 'Student reports',
+          count: openReports,
+          detail: openReports === 1 ? '1 report still open' : `${openReports} reports still open`,
+          action: () => { switchTab('reports'); setReportFilter('open'); }
+        });
+      }
+      if (pendingBookings > 0) {
+        attentionItems.push({
+          icon: 'fa-calendar-days',
+          tone: 'blue',
+          label: 'Booking requests',
+          count: pendingBookings,
+          detail: pendingBookings === 1 ? '1 booking pending' : `${pendingBookings} bookings pending`,
+          action: () => { switchTab('bookings'); setBookingFilter('pending'); }
+        });
+      }
+
+      const attentionWrap = document.getElementById('overview-attention-wrap');
+      const attentionEl = document.getElementById('overview-attention');
+      if (attentionWrap && attentionEl) {
+        if (!attentionItems.length) {
+          attentionWrap.hidden = true;
+          attentionEl.innerHTML = '';
+        } else {
+          attentionWrap.hidden = false;
+          attentionEl.innerHTML = attentionItems.map((item, i) => `
+            <button type="button" class="ov-attention-item" onclick="runOverviewAttention(${i})">
+              <span class="ov-attention-icon ${esc(item.tone)}"><i class="fa-solid ${esc(item.icon)}"></i></span>
+              <span class="ov-attention-copy">
+                <strong>${esc(item.label)}</strong>
+                <small>${esc(item.detail)}</small>
+              </span>
+              <span class="ov-attention-count">${item.count}</span>
+              <span class="ov-attention-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+            </button>`).join('');
+          window.__ovAttention = attentionItems.map(item => item.action);
+        }
+      }
+
+      const activity = [];
+      users.filter(u => u.role === 'student' && u.created_at).forEach(u => {
+        activity.push({
+          t: overviewTime(u.created_at),
+          stamp: u.created_at,
+          icon: 'fa-user-plus',
+          tone: 'blue',
+          title: 'New student registration',
+          body: `${u.name || 'Student'}${u.email ? ' · ' + u.email : ''}`
+        });
+      });
+      listings.filter(l => l.createdAt).forEach(l => {
+        activity.push({
+          t: overviewTime(l.createdAt),
+          stamp: l.createdAt,
+          icon: 'fa-house',
+          tone: 'yellow',
+          title: 'New property submission',
+          body: `${l.name || 'Listing'} · ${l.owner_name || l.owner_email || 'Owner'}`
+        });
+      });
+      bookings.filter(b => b.created_at).forEach(b => {
+        activity.push({
+          t: overviewTime(b.created_at),
+          stamp: b.created_at,
+          icon: 'fa-calendar-plus',
+          tone: 'green',
+          title: 'New booking request',
+          body: `${b.student_name || 'Student'} · ${b.property_name || 'Property'}`
+        });
+      });
+      reports.filter(r => r.createdAt).forEach(r => {
+        activity.push({
+          t: overviewTime(r.createdAt),
+          stamp: r.createdAt,
+          icon: 'fa-flag',
+          tone: 'red',
+          title: 'New student report',
+          body: `${r.category || 'Report'}${r.propertyName ? ' · ' + r.propertyName : ''}`
+        });
+      });
+
+      activity.sort((a, b) => b.t - a.t);
+      const topActivity = activity.filter(a => a.t > 0).slice(0, 8);
+      overviewActivityActions = [];
+      const wrap = document.getElementById('overview-activity-wrap');
+      const activityEl = document.getElementById('overview-activity');
+      if (wrap && activityEl) {
+        if (!topActivity.length) {
+          wrap.hidden = true;
+          activityEl.innerHTML = '';
+        } else {
+          wrap.hidden = false;
+          activityEl.innerHTML = topActivity.map(a => `
+            <div class="ov-activity-row static">
+              <span class="ov-activity-icon ${esc(a.tone)}"><i class="fa-solid ${esc(a.icon)}"></i></span>
+              <span class="ov-activity-main">
+                <strong>${esc(a.title)}</strong>
+                <small>${esc(a.body)}</small>
+              </span>
+              <span class="ov-activity-time">${esc(fmtDate(a.stamp))}</span>
+            </div>`).join('');
+        }
+      }
+    }
+
+    function runOverviewAttention(i) {
+      const fn = (window.__ovAttention || [])[i];
+      if (typeof fn === 'function') fn();
+    }
+
+    async function runAdminBackup() {
+      try {
+        const data = await api('/api/admin/backup', { method: 'POST', body: '{}' });
+        if (!data.success) { toast(data.message || 'Backup failed.', 'error'); return; }
+        toast(`Backup saved: ${data.file || 'database copy created.'}`, 'success');
+      } catch (err) {
+        if (err.message !== 'unauthorized') toast('Could not create backup.', 'error');
+      }
     }
 
     // ── Listings ─────────────────────────────────────────────────────────
@@ -680,22 +881,38 @@
         grid.innerHTML = `<div class="empty-state-card"><div class="empty-icon-circle"><i class="fa-solid fa-house-circle-check"></i></div><h3>No deactivated properties</h3><p>Properties deactivated after admin review will appear here.</p></div>`;
         return;
       }
-      grid.innerHTML = deactivated.map(l => `
-        <div class="property-card">
+      grid.innerHTML = deactivated.map(l => {
+        const rawReason = String(l.adminDisabledReason || '').trim();
+        const colon = rawReason.indexOf(':');
+        const reasonCategory = colon > 0 ? rawReason.slice(0, colon).trim() : '';
+        const reasonDetail = colon > 0 ? rawReason.slice(colon + 1).trim() : rawReason;
+        const reasonHtml = rawReason
+          ? `<div class="deact-reason">
+              <div class="deact-reason-label">Owner-facing reason</div>
+              ${reasonCategory ? `<div class="deact-reason-cat">${esc(reasonCategory)}</div>` : ''}
+              <div class="deact-reason-text">${esc(reasonDetail || 'No reason recorded.')}</div>
+            </div>`
+          : `<div class="deact-reason muted">
+              <div class="deact-reason-label">Owner-facing reason</div>
+              <div class="deact-reason-text">No reason recorded.</div>
+            </div>`;
+        return `
+        <div class="property-card deact-card">
           <div class="prop-img-wrap" style="${bg(l.image)}" onclick="openReview(${l.id})">
-            <span class="prop-status-badge rejected">deactivated</span>
+            <span class="prop-status-badge deactivated">Deactivated</span>
           </div>
           <div class="prop-content">
             <div>
               <div class="prop-name" onclick="openReview(${l.id})">${esc(l.name)}</div>
               <div class="prop-owner-line">Owner: <strong>${esc(l.owner_name)}</strong></div>
               <div class="prop-owner-line">${esc(l.owner_email)}</div>
-              <div class="rv-prev-note"><strong>Reason given to owner:</strong><br>${esc(l.adminDisabledReason || 'No reason recorded.')}</div>
+              ${reasonHtml}
             </div>
-            <div class="prop-footer"><span>Deactivated ${esc(fmtDate(l.adminDisabledAt))}</span><span>${esc(l.rent)}/mo</span></div>
+            <div class="prop-footer"><span>Deactivated ${esc(fmtDate(l.adminDisabledAt))}</span><span class="prop-price">${esc(l.rent)}<span>/mo</span></span></div>
             <div class="card-actions"><button class="btn btn-ghost btn-block" onclick="openReview(${l.id})">Review / manage status</button></div>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
     let pendingListingAction = null;
@@ -930,13 +1147,25 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReview(); });
 
     // ── Users ────────────────────────────────────────────────────────────
+    let selectedUserId = null;
+    const displayOrNA = (v) => {
+      const s = String(v == null ? '' : v).trim();
+      return s ? s : 'Not provided';
+    };
+    function pluralCount(n, singular, plural) {
+      const count = Number(n) || 0;
+      return `${count} ${count === 1 ? singular : (plural || singular + 's')}`;
+    }
+
     function renderUsers() {
       const q = document.getElementById('user-search').value.trim().toLowerCase();
       const role = document.getElementById('user-role').value;
       const status = document.getElementById('user-status').value;
-      document.getElementById('user-stat-total').textContent = userStats.total ?? users.length;
-      document.getElementById('user-stat-students').textContent = userStats.students ?? users.filter(u=>u.role==='student').length;
-      document.getElementById('user-stat-owners').textContent = userStats.owners ?? users.filter(u=>u.role==='owner').length;
+      const students = Number(userStats.students ?? users.filter(u => u.role === 'student').length);
+      const owners = Number(userStats.owners ?? users.filter(u => u.role === 'owner').length);
+      document.getElementById('user-stat-total').textContent = students + owners;
+      document.getElementById('user-stat-students').textContent = students;
+      document.getElementById('user-stat-owners').textContent = owners;
       document.getElementById('user-stat-suspended').textContent = userStats.suspended ?? users.filter(u=>u.status==='Suspended').length;
       const list = users.filter(u => {
         if (role && u.role !== role) return false;
@@ -952,16 +1181,25 @@
       if (!current.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-inline">No users match these filters.</div></td></tr>'; return; }
       tbody.innerHTML = current.map(u => {
         const n = Number(u.listing_count || 0);
+        const bookingsN = Number(u.student_bookings || 0);
         const stateClass = u.status.toLowerCase();
-        const options = u.role === 'admin' ? '<button onclick="openUserDetails('+u.id+')">View details</button>' : `<button onclick="openUserDetails(${u.id})">View details</button><button onclick="openUserEdit(${u.id})">Edit account</button>${u.status==='Active'?`<button onclick="openUserAction(${u.id},'suspended')">Suspend account</button>`:u.status==='Suspended'?`<button onclick="openUserAction(${u.id},'active')">Reactivate account</button>`:''}${u.status==='Archived'?`<button onclick="openUserAction(${u.id},'active')">Restore account</button>`:`<button onclick="openUserAction(${u.id},'archived')">Archive account</button>`}`;
-        return `<tr>
+        const selected = Number(u.id) === Number(selectedUserId);
+        const options = u.role === 'admin'
+          ? `<button type="button" onclick="event.stopPropagation(); openUserDetails(${u.id})">View details</button>`
+          : `<button type="button" onclick="event.stopPropagation(); openUserDetails(${u.id})">View details</button><button type="button" onclick="event.stopPropagation(); openUserEdit(${u.id})">Edit account</button>${u.status==='Active'?`<button type="button" onclick="event.stopPropagation(); openUserAction(${u.id},'suspended')">Suspend account</button>`:u.status==='Suspended'?`<button type="button" onclick="event.stopPropagation(); openUserAction(${u.id},'active')">Reactivate account</button>`:''}${u.status==='Archived'?`<button type="button" onclick="event.stopPropagation(); openUserAction(${u.id},'active')">Restore account</button>`:`<button type="button" onclick="event.stopPropagation(); openUserAction(${u.id},'archived')">Archive account</button>`}`;
+        const accountCol = u.role === 'owner'
+          ? pluralCount(n, 'listing')
+          : u.role === 'student'
+            ? pluralCount(bookingsN, 'booking')
+            : 'Administrator';
+        return `<tr class="user-row ${selected ? 'selected' : ''}" tabindex="0" onclick="openUserDetails(${u.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserDetails(${u.id})}">
           <td><div class="cell-user"><div class="avatar-sm ${esc(u.role)}">${esc(initials(u.name))}</div><span class="cell-strong">${esc(u.name)}</span></div></td>
           <td class="cell-muted">${esc(u.email)}</td>
           <td><span class="pill role-${esc(u.role)}">${esc(u.role)}</span></td>
           <td class="cell-muted">${esc(u.phone) || '—'}</td>
-          <td>${u.role === 'owner' ? `${n} listing${n===1?'':'s'}` : u.role==='student' ? `${Number(u.student_bookings||0)} bookings` : 'Administrator'}</td>
+          <td>${accountCol}</td>
           <td><span class="pill user-status-${stateClass}">${esc(u.status)}</span></td>
-          <td><div class="user-menu-wrap"><button class="user-menu-btn" aria-label="Actions for ${esc(u.name)}" onclick="toggleUserMenu(event,${u.id})"><i class="fa-solid fa-ellipsis"></i></button><div class="user-menu" id="user-menu-${u.id}">${options}</div></div></td>
+          <td onclick="event.stopPropagation()"><div class="user-menu-wrap"><button type="button" class="user-menu-btn" aria-label="Actions for ${esc(u.name)}" onclick="toggleUserMenu(event,${u.id})"><i class="fa-solid fa-ellipsis"></i></button><div class="user-menu" id="user-menu-${u.id}">${options}</div></div></td>
         </tr>`;
       }).join('');
     }
@@ -970,17 +1208,82 @@
     document.addEventListener('click',()=>document.querySelectorAll('.user-menu.open').forEach(m=>m.classList.remove('open')));
     function closeUserModal(){document.getElementById('userModal').classList.remove('open');}
     function showUserModal(title,sub,body,actions=''){document.getElementById('userModalTitle').textContent=title;document.getElementById('userModalSub').textContent=sub||'';document.getElementById('userModalBody').innerHTML=body;document.getElementById('userModalActions').innerHTML=actions;document.getElementById('userModal').classList.add('open');}
-    const userFact=(label,value)=>`<div class="user-fact"><small>${esc(label)}</small>${esc(value||'—')}</div>`;
+    function closeUserDetailPanel() {
+      selectedUserId = null;
+      const panel = document.getElementById('userDetailPanel');
+      if (panel) {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+      }
+      document.querySelectorAll('.user-row.selected').forEach(el => el.classList.remove('selected'));
+      const body = document.getElementById('userDetailBody');
+      if (body) body.innerHTML = '<div class="user-detail-empty">Select a user to view details</div>';
+    }
     async function openUserDetails(id){
-      const res=await api(`/api/admin/users/${id}`); if(!res.success){toast(res.message||'Could not load account details.','error');return;} const u=res.user;
-      const facts=[userFact('Full name',u.name),userFact('Email',u.email),userFact('Role',u.role),userFact('Contact number',u.phone),userFact('Address',u.address),userFact('Registered',fmtDate(u.created_at)),userFact('Account status',u.status),userFact('Messages',u.message_count)];
-      if(u.role==='student')facts.push(userFact('School',u.school),userFact('Course',u.course),userFact('Year level',u.year_level));
-      if(u.role==='owner')facts.push(userFact('Business name',u.business_name),userFact('Owner type',u.owner_type));
-      if(u.suspension_reason)facts.push(userFact('Suspension reason',u.suspension_reason));
-      let extra='';
-      if(u.role==='student'||u.role==='owner'){extra='<h4>'+ (u.role==='student'?'Booking history':'Received booking requests') +'</h4>'+(u.bookings||[]).map(b=>`<div class="user-record"><strong>${esc(b.property_name)}</strong> · ${esc(b.room_name)} · ${esc(b.status)} · ${fmtDate(b.created_at)}${b.student_email?' · '+esc(b.student_email):''}</div>`).join('')||'<div class="cell-muted">No booking history.</div>';}
-      if(u.role==='owner')extra+='<h4>Property listings and approval</h4>'+(u.properties||[]).map(p=>`<div class="user-record"><strong>${esc(p.name)}</strong> · ${esc(p.status)}${p.archived_at?' · Archived':''} · ${esc(p.address)}</div>`).join('')||'<div class="cell-muted">No property listings.</div>';
-      showUserModal('User details',u.email,`<div class="user-facts">${facts.join('')}</div>${u.bio?`<h4>About</h4><div class="user-record">${esc(u.bio)}</div>`:''}${extra}`,'<button class="btn btn-review" onclick="closeUserModal()">Done</button>');
+      const res=await api(`/api/admin/users/${id}`);
+      if(!res.success){toast(res.message||'Could not load account details.','error');return;}
+      const u=res.user;
+      selectedUserId = Number(u.id);
+      renderUsers();
+
+      const roleLabel = String(u.role || '').replace(/^./, c => c.toUpperCase());
+      const statusClass = String(u.status || '').toLowerCase();
+      const studentFields = u.role === 'student' ? `
+        <div class="ud-list-row"><span>School</span><strong>${esc(displayOrNA(u.school))}</strong></div>
+        <div class="ud-list-row"><span>Course</span><strong>${esc(displayOrNA(u.course))}</strong></div>
+        <div class="ud-list-row"><span>Year level</span><strong>${esc(displayOrNA(u.year_level))}</strong></div>
+      ` : '';
+      const bookingCards = u.role === 'student'
+        ? ((u.bookings || []).length
+          ? `<div class="ud-booking-list">${u.bookings.map(b => `
+              <div class="ud-booking-card">
+                <div class="ud-booking-top">
+                  <strong>${esc(b.property_name || 'Property')}</strong>
+                  <span class="bk-admin-row-status ${esc(String(b.status||'').toLowerCase())}">${esc(b.status)}</span>
+                </div>
+                <div class="ud-booking-meta">${esc(b.room_name || 'Room')} · ${esc(fmtDate(b.created_at || b.move_in_date))}</div>
+              </div>`).join('')}</div>`
+          : '<div class="ud-empty">No booking history.</div>')
+        : '';
+
+      const body = document.getElementById('userDetailBody');
+      body.innerHTML = `
+        <div class="ud-head">
+          <div class="ud-head-top">
+            <div class="ud-head-identity">
+              <div class="ud-avatar">${esc(initials(u.name))}</div>
+              <div>
+                <h2 class="ud-name">${esc(u.name || 'User')}</h2>
+                <div class="ud-email">${esc(u.email || '')}</div>
+                <div class="ud-badges">
+                  <span class="pill role-${esc(u.role)}">${esc(roleLabel)}</span>
+                  <span class="pill user-status-${esc(statusClass)}">${esc(u.status)}</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="ud-close" onclick="closeUserDetailPanel()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        <div class="ud-body">
+          <div class="ud-fact-grid">
+            <div class="ud-fact"><span>Registered</span><strong>${esc(fmtDate(u.created_at))}</strong></div>
+            <div class="ud-fact"><span>Messages</span><strong>${esc(String(u.message_count ?? 0))}</strong></div>
+          </div>
+          <div class="ud-list">
+            <div class="ud-list-row"><span>Contact number</span><strong>${esc(displayOrNA(u.phone))}</strong></div>
+            <div class="ud-list-row"><span>Address</span><strong>${esc(displayOrNA(u.address))}</strong></div>
+            ${studentFields}
+            ${u.suspension_reason ? `<div class="ud-list-row"><span>Suspension reason</span><strong>${esc(u.suspension_reason)}</strong></div>` : ''}
+          </div>
+          ${u.role === 'student' ? `<div class="ud-section-title">Booking history</div>${bookingCards}` : ''}
+          <div class="ud-footer">
+            <button type="button" class="btn btn-ghost ud-close-btn" onclick="closeUserDetailPanel()">Close</button>
+          </div>
+        </div>
+      `;
+      const panel = document.getElementById('userDetailPanel');
+      panel.classList.add('open');
+      panel.setAttribute('aria-hidden', 'false');
     }
     async function openUserEdit(id){
       const res=await api(`/api/admin/users/${id}`);if(!res.success){toast(res.message||'Could not load account.','error');return;}const u=res.user;
@@ -1006,27 +1309,188 @@
     }
 
     // ── Bookings ─────────────────────────────────────────────────────────
+    function bookingOwnerName(email) {
+      const u = users.find(x => String(x.email || '').toLowerCase() === String(email || '').toLowerCase());
+      return (u && u.name) || email || 'Property owner';
+    }
+
+    function bookingStatusMessage(status) {
+      const s = String(status || '').toLowerCase();
+      if (s === 'pending') return 'Waiting for the property owner to respond to this booking request.';
+      if (s === 'approved') return 'Approved by the owner. The room is reserved until move-in.';
+      if (s === 'confirmed') return 'Student has moved in. This booking is complete.';
+      if (s === 'rejected') return 'This booking request was declined by the owner.';
+      if (s === 'cancelled') return 'This booking was cancelled.';
+      if (s === 'expired') return 'This booking reservation expired.';
+      return 'Booking status: ' + (status || 'unknown') + '.';
+    }
+
+    function bookingRentDisplay(rent) {
+      const raw = String(rent == null ? '' : rent).trim();
+      if (!raw) return '—';
+      if (/[₱pP]/.test(raw) || /[^\d.]/.test(raw.replace(/,/g, ''))) return raw;
+      const n = Number(String(raw).replace(/,/g, ''));
+      return Number.isFinite(n) ? peso(n) : raw;
+    }
+
+    function setBookingFilter(f) {
+      bookingFilter = f === 'pending' || f === 'approved' ? f : 'all';
+      document.querySelectorAll('#booking-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === bookingFilter));
+      renderBookings();
+    }
+
+    function closeBookingDetailPanel() {
+      selectedBookingId = null;
+      const panel = document.getElementById('bookingDetailPanel');
+      if (panel) {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+      }
+      document.querySelectorAll('.bk-admin-row.selected').forEach(el => el.classList.remove('selected'));
+      const body = document.getElementById('bookingDetailBody');
+      if (body) body.innerHTML = '<div class="bk-admin-panel-empty">Select a booking to view details</div>';
+    }
+
+    function openBookingDetail(id) {
+      const b = bookings.find(x => Number(x.id) === Number(id));
+      if (!b) { toast('Booking not found. Refresh and try again.', 'error'); return; }
+      selectedBookingId = Number(b.id);
+      document.querySelectorAll('.bk-admin-row').forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.id) === selectedBookingId);
+      });
+
+      const panel = document.getElementById('bookingDetailPanel');
+      const body = document.getElementById('bookingDetailBody');
+      const ownerName = bookingOwnerName(b.owner_email);
+      const status = String(b.status || '').toLowerCase();
+      body.innerHTML = `
+        <div class="bk-admin-panel-head">
+          <div class="bk-admin-panel-head-top">
+            <span class="bk-admin-status-pill ${esc(status)}">${esc(b.status)}</span>
+            <button type="button" class="bk-admin-panel-close" onclick="closeBookingDetailPanel()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <h2 class="bk-admin-panel-title">${esc(b.property_name || 'Property')}</h2>
+          <p class="bk-admin-panel-room">${esc(b.room_name || 'Room')}</p>
+        </div>
+        <div class="bk-admin-panel-body">
+          <div class="bk-admin-fact-grid">
+            <div class="bk-admin-fact">
+              <span class="bk-admin-fact-label">Move-in date</span>
+              <strong>${esc(fmtDate(b.move_in_date))}</strong>
+            </div>
+            <div class="bk-admin-fact">
+              <span class="bk-admin-fact-label">Monthly rent</span>
+              <strong>${esc(bookingRentDisplay(b.rent))}</strong>
+            </div>
+          </div>
+          <div class="bk-admin-people">
+            <div class="bk-admin-person">
+              <div class="bk-admin-avatar">${esc(initials(b.student_name))}</div>
+              <div>
+                <div class="bk-admin-person-label">Student</div>
+                <div class="bk-admin-person-name">${esc(b.student_name || '—')}</div>
+                <div class="bk-admin-person-email">${esc(b.student_email || '')}</div>
+              </div>
+            </div>
+            <div class="bk-admin-person">
+              <div class="bk-admin-avatar owner">${esc(initials(ownerName))}</div>
+              <div>
+                <div class="bk-admin-person-label">Owner</div>
+                <div class="bk-admin-person-name">${esc(ownerName)}</div>
+                <div class="bk-admin-person-email">${esc(b.owner_email || '')}</div>
+              </div>
+            </div>
+          </div>
+          <div class="bk-admin-status-msg">${esc(bookingStatusMessage(b.status))}</div>
+        </div>
+      `;
+      panel.classList.add('open');
+      panel.setAttribute('aria-hidden', 'false');
+    }
+
     function renderBookings() {
-      const tbody = document.getElementById('bookings-tbody');
-      if (!bookings.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-inline">No booking requests yet.</div></td></tr>'; return; }
-      tbody.innerHTML = bookings.map(b => `<tr>
-        <td><div class="cell-strong">${esc(b.student_name)}</div><div class="cell-muted">${esc(b.student_email)}</div></td>
-        <td><div class="cell-strong">${esc(b.property_name)}</div><div class="cell-muted">Owner: ${esc(b.owner_email)}</div></td>
-        <td>${esc(b.room_name)}</td>
-        <td>${esc(b.move_in_date)}</td>
-        <td class="cell-strong">${esc(b.rent)}</td>
-        <td><span class="pill ${esc(b.status)}">${esc(b.status)}</span></td>
-      </tr>`).join('');
+      const listEl = document.getElementById('bookings-list');
+      if (!listEl) return;
+
+      const pendingCount = bookings.filter(b => String(b.status).toLowerCase() === 'pending').length;
+      const approvedCount = bookings.filter(b => String(b.status).toLowerCase() === 'approved').length;
+      document.getElementById('bk-count-all').textContent = bookings.length;
+      document.getElementById('bk-count-pending').textContent = pendingCount;
+      document.getElementById('bk-count-approved').textContent = approvedCount;
+
+      const list = bookings.filter(b => {
+        const s = String(b.status || '').toLowerCase();
+        if (bookingFilter === 'pending') return s === 'pending';
+        if (bookingFilter === 'approved') return s === 'approved';
+        return true;
+      });
+
+      if (selectedBookingId && !list.some(b => Number(b.id) === Number(selectedBookingId))) {
+        closeBookingDetailPanel();
+      }
+
+      if (!list.length) {
+        listEl.innerHTML = `<div class="empty-inline">${bookings.length ? 'No bookings in this view.' : 'No booking requests yet.'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(b => {
+        const selected = Number(b.id) === Number(selectedBookingId);
+        const status = String(b.status || '').toLowerCase();
+        return `
+          <button type="button" class="bk-admin-row ${selected ? 'selected' : ''}" data-id="${Number(b.id)}" onclick="openBookingDetail(${Number(b.id)})">
+            <div class="bk-admin-avatar">${esc(initials(b.student_name))}</div>
+            <div class="bk-admin-row-main">
+              <div class="bk-admin-row-name">${esc(b.student_name || 'Student')}</div>
+              <div class="bk-admin-row-meta">${esc(b.property_name || 'Property')} · ${esc(b.room_name || 'Room')}</div>
+            </div>
+            <span class="bk-admin-row-status ${esc(status)}">${esc(b.status)}</span>
+            <span class="bk-admin-row-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+          </button>`;
+      }).join('');
+
+      if (selectedBookingId) openBookingDetail(selectedBookingId);
     }
 
 
     // ══ Documents, transactions and reports (added) ═════════════════════════
-    const peso = n => '₱' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const peso = n => '₱' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pesoCsv = n => Number(n || 0).toFixed(2);
     const methodLabel = m => {
       const s = String(m || '').toLowerCase();
       if (s.startsWith('card')) return 'Card' + (s.includes('(') ? ' · ' + s.slice(s.indexOf('(') + 1, -1).replace(/^./, c => c.toUpperCase()) : '');
-      return ({ gcash: 'GCash', paymaya: 'Maya', grab_pay: 'GrabPay', paypal: 'PayPal' }[s]) || (s ? s : '—');
+      return ({ gcash: 'GCash', paymaya: 'Maya', grab_pay: 'GrabPay', paypal: 'PayPal', manual: 'Manual' }[s]) || (s ? s : '—');
     };
+    const isMockPayment = r => String(r?.paymentId || r?.paymongoCheckoutId || '').startsWith('mock_');
+    function shortRef(value) {
+      const full = String(value || '').trim();
+      if (!full) return { short: '—', full: '' };
+      if (full.length <= 18) return { short: full, full };
+      return { short: full.slice(0, 8) + '…' + full.slice(-4), full };
+    }
+    function refCellHtml(value) {
+      const { short, full } = shortRef(value);
+      if (!full) return '<span class="cell-muted">—</span>';
+      return `<span class="tx-ref-cell" title="${esc(full)}"><span class="tx-ref-short">${esc(short)}</span><button type="button" class="tx-copy-btn" data-ref="${esc(full)}" onclick="event.stopPropagation(); copyTxRef(this)" title="Copy full reference" aria-label="Copy full reference"><i class="fa-regular fa-copy"></i></button></span>`;
+    }
+    async function copyTxRef(btn) {
+      const value = btn?.dataset?.ref || '';
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        toast('Reference copied.', 'success');
+      } catch (e) {
+        toast('Could not copy reference.', 'error');
+      }
+    }
+    function setTxPanel(panel) {
+      txPanel = panel === 'earlier' ? 'earlier' : 'current';
+      document.querySelectorAll('#tx-panel-tabs button').forEach(b => b.classList.toggle('active', b.dataset.panel === txPanel));
+      const current = document.getElementById('tx-panel-current');
+      const earlier = document.getElementById('tx-panel-earlier');
+      if (current) current.hidden = txPanel !== 'current';
+      if (earlier) earlier.hidden = txPanel !== 'earlier';
+    }
 
     async function loadVerification(l) {
       const box = document.getElementById('rvVerify');
@@ -1138,9 +1602,9 @@
       document.getElementById('tx-month').textContent = peso(paidThisMonth.reduce((sum,p)=>sum+amountPaid(p),0));
       document.getElementById('tx-paid').textContent = paidRecords.length;
       document.getElementById('tx-unpaid').textContent = thisMonth.filter(p=>p.status!=='paid').length;
-      document.getElementById('tx-methods').textContent = `Current billing month: ${monthlyBillingMonth || '—'} · “Earned this month” uses confirmed payment dates · PayMongo checkout, GCash only`;
+      document.getElementById('tx-methods').textContent = `Current billing month: ${monthlyBillingMonth || '—'} · “Earned this month” uses confirmed payment dates · Test payments are included in totals`;
 
-      const q = document.getElementById('tx-search').value.trim().toLowerCase();
+      const q = (document.getElementById('tx-search')?.value || '').trim().toLowerCase();
       const list = commissions.filter(c => {
         if (txFilter === 'paid' && c.status !== 'paid') return false;
         if (txFilter === 'unpaid' && c.status === 'paid') return false;
@@ -1149,19 +1613,19 @@
       });
       const tbody = document.getElementById('tx-tbody');
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-inline">${commissions.length ? 'No transactions match this filter.' : 'No commission records yet. Owners can create an assessment after a listing is approved.'}</div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-inline">${commissions.length ? 'No transactions match this filter.' : 'No commission records yet. Owners can create an assessment after a listing is approved.'}</div></td></tr>`;
         return;
       }
       tbody.innerHTML = list.map(c => {
         const owner = (users.find(u => u.email === c.ownerEmail) || {}).name || c.ownerEmail;
+        const mockBadge = isMockPayment(c) ? '<span class="tx-test-badge">Test</span>' : '';
         return `<tr>
           <td class="cell-muted">${fmtDate(c.paymentDate || c.paidAt || c.createdAt)}</td>
           <td><div class="cell-strong">${esc(owner)}</div><div class="cell-muted">${esc(c.ownerEmail)}</div></td>
           <td>${esc(c.propertyName)}</td>
           <td>${peso(c.rent)}</td>
-          <td class="cell-strong">${peso(c.amount)}</td>
-          <td>${c.status === 'paid' ? esc(methodLabel(c.method)) : '—'}</td>
-          <td class="cell-muted">${esc(c.reference || c.receiptNumber || '—')}</td>
+          <td class="cell-strong">${peso(c.paymentAmount || c.amount)}</td>
+          <td>${refCellHtml(c.reference || c.receiptNumber || '')}${mockBadge}</td>
           <td><span class="pill ${esc(c.status)}">${esc(c.status)}</span></td>
           <td>${c.status === 'paid' && ['gcash','manual'].includes(c.method) ? `<button class="btn btn-ghost" onclick="printCommissionReceipt(${c.id})">Payment record</button>` : (c.status === 'paid' ? `<span class="cell-muted">Historical record</span>` : '—')}</td>
         </tr>`;
@@ -1172,20 +1636,24 @@
       const tbody = document.getElementById('monthly-tx-tbody');
       if (!tbody) return;
       if (!monthlyPayments.length) {
-        tbody.innerHTML = '<tr><td colspan="9"><div class="empty-inline">No monthly payment records for approved properties yet.</div></td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8"><div class="empty-inline">No monthly payment records for approved properties yet.</div></td></tr>';
         return;
       }
-      tbody.innerHTML = monthlyPayments.map(p => `<tr>
-        <td class="cell-muted">${esc(p.billingMonth)}</td>
-        <td><div class="cell-strong">${esc(p.ownerName)}</div><div class="cell-muted">${esc(p.ownerEmail)}</div></td>
-        <td>${esc(p.propertyName)}</td>
-        <td>${peso(p.rent)}</td>
-        <td class="cell-strong">${peso(p.amount)}</td>
-        <td>GCash</td>
-        <td><div>${esc(p.paymentReference || '—')}</div>${p.paymentId ? `<div class="cell-muted">PayMongo ID: ${esc(p.paymentId)}</div>` : ''}</td>
-        <td><span class="pill ${esc(p.status)}">${p.status === 'paid' ? 'paid' : p.checkoutPending ? 'checkout started' : esc(p.status)}</span></td>
-        <td class="cell-muted">${p.paymentDate ? fmtDate(p.paymentDate) : '—'}</td>
-      </tr>`).join('');
+      tbody.innerHTML = monthlyPayments.map(p => {
+        const mock = isMockPayment(p);
+        const statusLabel = p.status === 'paid' ? 'paid' : p.checkoutPending ? 'checkout started' : p.status;
+        const refValue = p.paymentReference || p.paymentId || '';
+        return `<tr class="${mock ? 'tx-row-test' : ''}">
+          <td class="cell-muted">${esc(p.billingMonth)}</td>
+          <td><div class="cell-strong">${esc(p.ownerName)}</div><div class="cell-muted">${esc(p.ownerEmail)}</div></td>
+          <td>${esc(p.propertyName)}</td>
+          <td>${peso(p.rent)}</td>
+          <td class="cell-strong">${peso(p.amount)}</td>
+          <td>${refCellHtml(refValue)}${mock ? '<span class="tx-test-badge">Test</span>' : ''}${p.paymentId && p.paymentReference ? `<div class="cell-muted tx-ref-sub">ID ${esc(shortRef(p.paymentId).short)}</div>` : ''}</td>
+          <td><span class="pill ${esc(p.status === 'paid' ? 'paid' : p.status)}">${esc(statusLabel)}</span></td>
+          <td class="cell-muted">${p.paymentDate ? fmtDate(p.paymentDate) : '—'}</td>
+        </tr>`;
+      }).join('');
     }
 
     function localIsoDate() {
@@ -1297,14 +1765,39 @@
       if (e.key !== 'Escape') return;
       if (document.getElementById('bulkCommissionStatusModal').classList.contains('open')) closeBulkCommissionStatus();
       if (document.getElementById('adminReceiptOverlay').classList.contains('open')) closeAdminReceipt();
+      if (document.getElementById('contactMessagePanel')?.classList.contains('open')) { closeContactMessagePanel(); return; }
+      if (document.getElementById('bookingDetailPanel')?.classList.contains('open')) closeBookingDetailPanel();
+      if (document.getElementById('userDetailPanel')?.classList.contains('open')) closeUserDetailPanel();
     });
 
     function exportTransactions() {
-      const rows = commissions.filter(c => c.status === 'paid');
+      const monthlyRows = monthlyPayments.filter(p => p.status === 'paid').map(p => ([
+        p.paymentDate || p.paidAt || '',
+        p.ownerEmail,
+        p.propertyName,
+        pesoCsv(p.rent),
+        pesoCsv(p.paymentAmount ?? p.amount),
+        'GCash',
+        p.paymentReference || p.paymentId || '',
+        isMockPayment(p) ? 'test' : 'live',
+        'monthly'
+      ]));
+      const legacyRows = commissions.filter(c => c.status === 'paid').map(c => ([
+        c.paymentDate || c.paidAt || '',
+        c.ownerEmail,
+        c.propertyName,
+        pesoCsv(c.rent),
+        pesoCsv(c.paymentAmount || c.amount),
+        methodLabel(c.method),
+        c.receiptNumber || c.reference || '',
+        isMockPayment(c) ? 'test' : 'live',
+        'earlier'
+      ]));
+      const rows = [...monthlyRows, ...legacyRows];
       if (!rows.length) { toast('There are no paid transactions to export yet.', 'error'); return; }
       const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const csv = [['Date paid', 'Owner email', 'Property', 'Monthly rent', 'Commission', 'Method', 'Reference']]
-        .concat(rows.map(c => [c.paymentDate || c.paidAt, c.ownerEmail, c.propertyName, c.rent, c.paymentAmount || c.amount, methodLabel(c.method), c.receiptNumber || c.reference]))
+      const csv = [['Date paid', 'Owner email', 'Property', 'Monthly rent', 'Commission', 'Method', 'Reference', 'Test flag', 'Source']]
+        .concat(rows)
         .map(r => r.map(cell).join(',')).join('\r\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1320,6 +1813,12 @@
       renderReports();
     }
 
+    function previewText(text, max = 72) {
+      const clean = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return '—';
+      return clean.length > max ? clean.slice(0, max - 1) + '…' : clean;
+    }
+
     function renderReports() {
       const open = reports.filter(r => r.status === 'open').length;
       document.getElementById('c-rep-open').textContent = open;
@@ -1328,37 +1827,153 @@
       const badge = document.getElementById('badge-reports');
       badge.textContent = open; badge.style.display = open ? '' : 'none';
 
-      const list = reports.filter(r => reportFilter === 'all' || r.status === reportFilter);
+      const query = (document.getElementById('report-search')?.value || '').trim().toLowerCase();
+      const list = reports
+        .filter(r => reportFilter === 'all' || r.status === reportFilter)
+        .filter(r => !query || `${r.category} ${r.details} ${r.propertyName} ${r.reporterName} ${r.reporterEmail} ${r.ownerName || ''} ${r.ownerEmail || ''}`.toLowerCase().includes(query));
       const el = document.getElementById('report-list');
       if (!list.length) {
-        el.innerHTML = `<div class="empty-inline">${reports.length ? 'No reports in this view.' : 'No reports have been sent yet.'}</div>`;
+        el.innerHTML = `<tr><td colspan="6" class="reports-empty">${reports.length ? 'No reports match this filter.' : 'No reports have been sent yet.'}</td></tr>`;
         return;
       }
       el.innerHTML = list.map(r => {
-        const lst = r.propertyId ? listings.find(x => Number(x.id) === Number(r.propertyId)) : null;
-        const ownerLine = lst ? ` · Reported owner: <strong>${esc(lst.owner_name)}</strong> (${esc(lst.owner_email)})` : '';
-        const reviewBtn = lst ? `<button class="btn btn-reject" onclick="reviewReportedListing(${lst.id}, ${Number(r.id)})"><i class="fa-solid fa-magnifying-glass"></i> Review listing</button>` : '';
+        const propName = r.propertyName || '—';
         return `
-        <div class="report-row">
-          <div class="r-head"><span class="r-cat">${esc(r.category)}</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span><span class="pill role-${esc(r.reporterRole)}">${esc(r.reporterRole)}</span></div>
-          <div class="r-meta">From ${esc(r.reporterName)} (${esc(r.reporterEmail)}) · ${fmtDate(r.createdAt)}${r.propertyName ? ' · About: ' + esc(r.propertyName) : ''}${ownerLine}</div>
-          <div class="r-body">${esc(r.details)}</div>
-          ${r.status === 'resolved'
-            ? `${r.adminNote ? `<div class="r-note"><strong>Your reply:</strong> ${esc(r.adminNote)}</div>` : ''}<div class="r-foot">${reviewBtn}<button class="btn btn-ghost" onclick="resolveReport(${r.id}, 'open')">Reopen</button></div>`
-            : `<div class="r-foot"><textarea id="rn-${r.id}" maxlength="500" placeholder="Decision / reply to the reporter (optional)"></textarea>${reviewBtn}<button class="btn btn-approve" onclick="resolveReport(${r.id}, 'resolved')"><i class="fa-solid fa-check"></i> Mark resolved</button></div>`}
-        </div>`;
+          <tr class="reports-tr" onclick="openReportDetail(${Number(r.id)})">
+            <td>
+              <div class="reports-issue">${esc(r.category)}</div>
+              <div class="reports-preview">${esc(previewText(r.details))}</div>
+            </td>
+            <td><div class="reports-prop">${esc(propName)}</div></td>
+            <td>
+              <div class="reports-reporter">${esc(r.reporterName || '—')}</div>
+              <div class="reports-preview">${esc(r.reporterEmail || '')}</div>
+            </td>
+            <td class="reports-date">${fmtDate(r.createdAt)}</td>
+            <td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td>
+            <td class="reports-actions">
+              <button type="button" class="btn btn-ghost reports-view-btn" onclick="event.stopPropagation(); openReportDetail(${Number(r.id)})">View</button>
+            </td>
+          </tr>`;
       }).join('');
     }
 
     // Opens the listing review window with the student's report attached.
     function reviewReportedListing(id, reportId) { openReview(id, false, reportId); }
 
+    function closeReportDetailModal() {
+      document.getElementById('reportDetailModal').classList.remove('open');
+    }
+
+    function partyCardHtml(label, payload, fallbackName, fallbackEmail) {
+      const a = payload && payload.account;
+      if (!a) {
+        return `
+          <div class="rd-party">
+            <div class="rd-party-label">${esc(label)}</div>
+            <div class="rd-party-name">${esc(fallbackName || 'Unknown')}</div>
+            <div class="rd-party-email">${esc(fallbackEmail || 'No registered account')}</div>
+            <div class="rd-party-meta">Account status unavailable</div>
+          </div>`;
+      }
+      const roleLabel = String(a.role || '').replace(/^./, c => c.toUpperCase());
+      return `
+        <div class="rd-party">
+          <div class="rd-party-label">${esc(label)}</div>
+          <div class="rd-party-name">${esc(a.name)}</div>
+          <div class="rd-party-email">${esc(a.email)}</div>
+          <div class="rd-party-meta">${esc(roleLabel)} · ${esc(a.status)}</div>
+        </div>`;
+    }
+
+    async function fetchAccountByEmail(email) {
+      const clean = String(email || '').trim().toLowerCase();
+      if (!clean) return { success: false, message: 'No email on file.' };
+      try {
+        return await api('/api/admin/accounts/by-email?email=' + encodeURIComponent(clean));
+      } catch (err) {
+        if (err.message === 'unauthorized') throw err;
+        return { success: false, message: 'Could not load account.' };
+      }
+    }
+
+    async function openReportDetail(reportId) {
+      const report = reports.find(r => Number(r.id) === Number(reportId));
+      if (!report) { toast('Report not found. Refresh and try again.', 'error'); return; }
+      const lst = report.propertyId ? listings.find(x => Number(x.id) === Number(report.propertyId)) : null;
+      const ownerEmail = (report.ownerEmail || lst?.owner_email || '').trim();
+      const ownerName = (report.ownerName || lst?.owner_name || '').trim();
+      const propId = Number(lst ? lst.id : report.propertyId) || 0;
+      const propName = report.propertyName || lst?.name || '—';
+      const propAddress = lst?.address || '';
+
+      const modal = document.getElementById('reportDetailModal');
+      const body = document.getElementById('reportDetailBody');
+      body.innerHTML = `<div class="empty-inline">Loading report details…</div>`;
+      modal.classList.add('open');
+
+      try {
+        const [reporterData, ownerData] = await Promise.all([
+          fetchAccountByEmail(report.reporterEmail),
+          fetchAccountByEmail(ownerEmail)
+        ]);
+        const statusClass = report.status === 'open' ? 'open' : 'resolved';
+        body.innerHTML = `
+          <div class="rd-top">
+            <div class="rd-top-main">
+              <div class="rd-title-row">
+                <h3 id="reportDetailTitle">${esc(report.category || 'Report details')}</h3>
+                <span class="pill ${statusClass}">${esc(report.status)}</span>
+              </div>
+              <div class="rd-meta-line">Report #${esc(report.id)} · ${fmtDate(report.createdAt)}${report.resolvedAt ? ' · Resolved ' + fmtDate(report.resolvedAt) : ''}</div>
+            </div>
+            <button class="modal-close-btn" onclick="closeReportDetailModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+
+          <div class="rd-message-block">
+            <div class="rd-kicker">Student message</div>
+            <div class="rd-message-text">${esc(report.details)}</div>
+            ${report.adminNote ? `<div class="rd-existing-note">Previous reply: ${esc(report.adminNote)}</div>` : ''}
+          </div>
+
+          <div class="rd-parties">
+            ${partyCardHtml('Reporter', reporterData, report.reporterName, report.reporterEmail)}
+            ${partyCardHtml('Reported owner', ownerEmail ? ownerData : null, ownerName || 'Property Owner', ownerEmail || '')}
+          </div>
+
+          <div class="rd-property">
+            <div class="rd-property-info">
+              <div class="rd-kicker">Property</div>
+              <div class="rd-property-name">${esc(propName)}</div>
+              <div class="rd-property-sub">${propAddress ? esc(propAddress) : (propId ? 'Property ID ' + esc(propId) : 'No property linked')}</div>
+            </div>
+            ${propId ? `<button type="button" class="btn btn-ghost rd-review-btn" onclick="closeReportDetailModal(); reviewReportedListing(${propId}, ${Number(report.id)})"><i class="fa-solid fa-magnifying-glass"></i> Review listing</button>` : ''}
+          </div>
+
+          <div class="rd-footer">
+            ${report.status === 'open' ? `
+              <textarea id="rd-reply" class="rd-reply" maxlength="500" placeholder="Optional reply to the reporter">${esc(report.adminNote || '')}</textarea>
+              <button type="button" class="btn btn-approve rd-resolve-btn" onclick="resolveReport(${Number(report.id)}, 'resolved')"><i class="fa-solid fa-check"></i> Mark resolved</button>
+            ` : `
+              <div class="rd-footer-resolved">This report is marked resolved.</div>
+              <button type="button" class="btn btn-ghost" onclick="resolveReport(${Number(report.id)}, 'open')">Reopen</button>
+            `}
+          </div>
+        `;
+      } catch (err) {
+        if (err.message !== 'unauthorized') {
+          body.innerHTML = `<div class="empty-inline">Could not load report details. Try again.</div>`;
+        }
+      }
+    }
+
     async function resolveReport(id, status) {
-      const noteEl = document.getElementById('rn-' + id);
+      const noteEl = document.getElementById('rd-reply') || document.getElementById('rn-' + id);
       const note = noteEl ? noteEl.value.trim() : (reports.find(r => r.id === id) || {}).adminNote || '';
       const data = await api(`/api/admin/reports/${id}/resolve`, { method: 'POST', body: JSON.stringify({ status, note }) });
       if (!data.success) { toast(data.message || 'Could not update the report.', 'error'); return; }
       toast(status === 'resolved' ? 'Report marked resolved.' : 'Report reopened.', 'success');
+      closeReportDetailModal();
       loadAll();
     }
 
@@ -1366,6 +1981,107 @@
       contactMessageFilter = filter;
       document.querySelectorAll('#contact-message-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === filter));
       renderContactMessages();
+    }
+
+    function contactMessageTypeLabel(m) {
+      return m.requestType === 'reactivation' ? 'Reactivation request' : 'General message';
+    }
+
+    function closeContactMessagePanel() {
+      selectedContactMessageId = null;
+      const panel = document.getElementById('contactMessagePanel');
+      const backdrop = document.getElementById('contactMessageBackdrop');
+      if (panel) {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+      }
+      if (backdrop) backdrop.hidden = true;
+      document.querySelectorAll('.cm-admin-row.selected').forEach(el => el.classList.remove('selected'));
+      const body = document.getElementById('contactMessageBody');
+      if (body) body.innerHTML = '<div class="cm-admin-panel-empty">Select a message to view details</div>';
+    }
+
+    document.addEventListener('mousedown', (e) => {
+      const panel = document.getElementById('contactMessagePanel');
+      if (!panel?.classList.contains('open')) return;
+      if (panel.contains(e.target)) return;
+      if (e.target.closest('.cm-admin-row')) return;
+      if (e.target.closest('#contact-message-filter')) return;
+      if (e.target.closest('#contact-message-search')) return;
+      if (e.target.closest('.nav-item')) return;
+      closeContactMessagePanel();
+    });
+
+    function openContactMessageDetail(id) {
+      const m = contactMessages.find(x => Number(x.id) === Number(id));
+      if (!m) {
+        toast('Contact message not found. Refresh the page and try again.', 'error');
+        return;
+      }
+      selectedContactMessageId = Number(m.id);
+      document.querySelectorAll('.cm-admin-row').forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.id) === selectedContactMessageId);
+      });
+
+      const status = String(m.status || '').toLowerCase();
+      const typeLabel = contactMessageTypeLabel(m);
+      const listing = m.propertyId ? listings.find(l => Number(l.id) === Number(m.propertyId)) : null;
+      const reviewButton = m.requestType === 'reactivation' && listing?.adminDisabledAt
+        ? `<button type="button" class="btn btn-review" onclick="openReview(${Number(listing.id)})"><i class="fa-solid fa-house-circle-check"></i> Review / reactivate listing</button>`
+        : '';
+      const statusClass = status === 'resolved' ? 'is-resolved' : 'is-open';
+      const resolveButton = status === 'open'
+        ? `<button type="button" class="btn btn-approve" id="cm-mark-resolved" title="Moves this message to Resolved; it does not reactivate the property." onclick="updateContactMessageStatus(${Number(m.id)}, 'resolved', this)"><i class="fa-solid fa-check"></i> Mark resolved</button>`
+        : '';
+      const propertyLine = m.propertyName
+        ? `<div class="cm-admin-property">Property: <strong>${esc(m.propertyName)}</strong>${m.propertyId != null ? ` · ID ${esc(m.propertyId)}` : ''}</div>`
+        : '';
+
+      const body = document.getElementById('contactMessageBody');
+      body.innerHTML = `
+        <div class="cm-admin-panel-head">
+          <div class="cm-admin-panel-head-top">
+            <span class="cm-admin-status-pill ${statusClass}">${esc(m.status)}</span>
+            <button type="button" class="cm-admin-panel-close" onclick="closeContactMessagePanel()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <h2 class="cm-admin-panel-title">${esc(m.subject || 'No subject')}</h2>
+        </div>
+        <div class="cm-admin-panel-body">
+          <div class="cm-admin-fact-grid">
+            <div class="cm-admin-fact">
+              <span class="cm-admin-fact-label">Message type</span>
+              <strong>${esc(typeLabel)}</strong>
+            </div>
+            <div class="cm-admin-fact">
+              <span class="cm-admin-fact-label">Date</span>
+              <strong>${esc(fmtDate(m.createdAt))}</strong>
+            </div>
+          </div>
+          <div class="cm-admin-sender">
+            <div class="cm-admin-avatar">${esc(initials(m.name))}</div>
+            <div>
+              <div class="cm-admin-sender-label">Sender</div>
+              <div class="cm-admin-sender-name">${esc(m.name || '—')}</div>
+              <div class="cm-admin-sender-email">${esc(m.email || '')}</div>
+            </div>
+          </div>
+          ${propertyLine}
+          <div class="cm-admin-message-block">
+            <div class="cm-admin-message-label">Message</div>
+            <div class="cm-admin-message-text">${esc(m.message)}</div>
+          </div>
+          ${m.adminNote ? `<div class="cm-admin-note"><strong>Admin note:</strong> ${esc(m.adminNote)}</div>` : ''}
+          ${(resolveButton || reviewButton) ? `<div class="cm-admin-actions">${resolveButton}${reviewButton}</div>` : ''}
+        </div>
+      `;
+
+      const panel = document.getElementById('contactMessagePanel');
+      const backdrop = document.getElementById('contactMessageBackdrop');
+      panel.classList.add('open');
+      panel.setAttribute('aria-hidden', 'false');
+      if (backdrop) {
+        backdrop.hidden = window.matchMedia('(max-width: 980px)').matches ? false : true;
+      }
     }
 
     function renderContactMessages() {
@@ -1383,27 +2099,33 @@
       const el = document.getElementById('contact-message-list');
       if (!list.length) {
         el.innerHTML = `<div class="empty-inline">${contactMessages.length ? 'No messages in this view.' : 'No Contact Us messages have been received yet.'}</div>`;
+        if (selectedContactMessageId) {
+          const stillThere = contactMessages.some(m => Number(m.id) === Number(selectedContactMessageId));
+          if (stillThere) openContactMessageDetail(selectedContactMessageId);
+          else closeContactMessagePanel();
+        }
         return;
       }
       el.innerHTML = list.map(m => {
-        const listing = m.propertyId ? listings.find(l => Number(l.id) === Number(m.propertyId)) : null;
-        const requestLabel = m.requestType === 'reactivation' ? 'Reactivation request' : 'General message';
-        const listingLine = m.propertyName
-          ? `<div class="r-meta">Property: <strong>${esc(m.propertyName)}</strong> · ID ${esc(m.propertyId)}</div>` : '';
-        const reviewButton = m.requestType === 'reactivation' && listing?.adminDisabledAt
-          ? `<button class="btn btn-review" onclick="openReview(${Number(listing.id)})"><i class="fa-solid fa-house-circle-check"></i> Review / reactivate listing</button>` : '';
-        const actions = m.status === 'open'
-          ? `${reviewButton}<button class="btn btn-approve" title="Moves this message to Resolved; it does not reactivate the property." onclick="updateContactMessageStatus(${Number(m.id)}, 'resolved', this)"><i class="fa-solid fa-check"></i> Mark resolved</button>`
-          : `<button class="btn btn-ghost" onclick="updateContactMessageStatus(${Number(m.id)}, 'open', this)">Reopen</button>`;
-        return `<div class="report-row">
-          <div class="r-head"><span class="r-cat">${esc(m.subject)}</span><span class="pill ${m.status === 'open' ? 'pending' : 'approved'}">${esc(m.status)}</span><span class="pill ${m.requestType === 'reactivation' ? 'role-owner' : ''}">${esc(requestLabel)}</span></div>
-          <div class="r-meta">From <strong>${esc(m.name)}</strong> (${esc(m.email)}) · ${fmtDate(m.createdAt)}</div>
-          ${listingLine}
-          <div class="r-body">${esc(m.message)}</div>
-          ${m.adminNote ? `<div class="r-note"><strong>Admin note:</strong> ${esc(m.adminNote)}</div>` : ''}
-          <div class="r-foot">${actions}</div>
-        </div>`;
+        const selected = Number(m.id) === Number(selectedContactMessageId);
+        const status = String(m.status || '').toLowerCase();
+        const statusClass = status === 'resolved' ? 'is-resolved' : 'is-open';
+        return `<button type="button" class="cm-admin-row ${selected ? 'selected' : ''}" data-id="${Number(m.id)}" onclick="openContactMessageDetail(${Number(m.id)})">
+          <div class="cm-admin-avatar">${esc(initials(m.name))}</div>
+          <div class="cm-admin-row-main">
+            <div class="cm-admin-row-subject">${esc(m.subject || 'No subject')}</div>
+            <div class="cm-admin-row-meta">${esc(m.name || '—')} · ${esc(fmtDate(m.createdAt))}</div>
+          </div>
+          <span class="cm-admin-row-status ${statusClass}">${esc(m.status)}</span>
+          <span class="cm-admin-row-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+        </button>`;
       }).join('');
+
+      if (selectedContactMessageId) {
+        const stillThere = contactMessages.some(m => Number(m.id) === Number(selectedContactMessageId));
+        if (stillThere) openContactMessageDetail(selectedContactMessageId);
+        else closeContactMessagePanel();
+      }
     }
 
     async function updateContactMessageStatus(id, status, button) {
@@ -1418,6 +2140,7 @@
         if (!data.success) throw new Error(data.message || 'Could not update the contact message.');
         message.status = status;
         message.resolvedAt = status === 'resolved' ? new Date().toISOString() : null;
+        selectedContactMessageId = Number(id);
         renderContactMessages();
         toast(status === 'resolved'
           ? 'Message moved to Resolved. This does not reactivate the property or send a reply.'

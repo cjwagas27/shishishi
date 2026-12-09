@@ -1,4 +1,4 @@
-    /* ═══════════════════════════════════════════════════════
+﻿    /* ═══════════════════════════════════════════════════════
        LANDING PAGE — PAGE-SPECIFIC STYLES
     ═══════════════════════════════════════════════════════ */
 
@@ -417,4 +417,3 @@
     /* ── Nav drawer ─────────────────────────────────────── */
     .drawer-link { transition: background 0.15s, color 0.15s, transform 0.15s; }
     .drawer-link:hover { transform: translateX(3px); }
-  

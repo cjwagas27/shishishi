@@ -888,3 +888,228 @@ tbody tr:hover {
   0%, 100% { transform: translateY(0); }
   50%       { transform: translateY(-6px); }
 }
+
+/* --------------------------------------------------------------
+   SHARED PAGE HERO — Browse-identity dark navy intros
+-------------------------------------------------------------- */
+.df-page-hero {
+  background: #0B1428;
+  margin: -2.25rem -2.5rem 1.5rem -2.5rem;
+  padding: 2rem 2.5rem 1.5rem;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.08);
+}
+.df-page-hero.compact {
+  margin-bottom: 1.15rem;
+  padding-top: 1.35rem;
+  padding-bottom: 1.15rem;
+}
+.df-page-hero-heading { margin-bottom: 0; }
+.df-page-hero-heading.has-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+.df-page-hero-heading + .booking-summary-grid,
+.df-page-hero-heading + .bk-stats-row,
+.df-page-hero-heading + .rp-stats-row,
+.df-page-hero-heading + .stats-grid,
+.df-page-hero-heading + .filter-bar,
+.df-page-hero-heading + .df-hero-meta {
+  margin-top: 1.25rem;
+}
+.df-page-hero-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  margin: 0 0 8px;
+}
+.df-page-hero-sub {
+  font-size: 0.9rem;
+  color: rgba(203, 213, 225, 0.72);
+  line-height: 1.6;
+  max-width: 560px;
+  margin: 0;
+}
+.df-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.df-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(22, 163, 106, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.df-page-hero .booking-filter-buttons,
+.df-page-hero .rp-filter-buttons,
+.df-page-hero .bk-filter-bar,
+.df-page-hero .bk-hist-filter-bar,
+.df-page-hero .filter-bar .seg {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(226, 232, 240, 0.14) !important;
+}
+.df-page-hero .booking-results-count,
+.df-page-hero .rp-result-count {
+  color: rgba(203, 213, 225, 0.65) !important;
+}
+.df-page-hero .bk-toolbar,
+.df-page-hero .rp-toolbar,
+.df-page-hero .bk-hist-toolbar {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.df-page-hero .bk-search,
+.df-page-hero .rp-search,
+.df-page-hero .search-input {
+  background: #fff !important;
+  border-color: transparent !important;
+}
+@media (max-width: 640px) {
+  .df-page-hero {
+    margin-left: -1.25rem;
+    margin-right: -1.25rem;
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+  .df-page-hero-title { font-size: 1.45rem; }
+}
+
+.df-page-hero .filter-bar {
+  margin-bottom: 0;
+  margin-top: 1.15rem;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.df-page-hero .select-input {
+  background: #fff !important;
+  border-color: transparent !important;
+}
+.df-page-hero .btn-add-property {
+  background: #2563EB !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+}
+.df-page-hero .btn-add-property:hover {
+  background: #1d4ed8 !important;
+}
+.df-page-hero .btn.btn-ghost,
+.df-page-hero .tx-actions .btn-ghost {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(226, 232, 240, 0.22) !important;
+  color: #f8fafc !important;
+}
+.df-page-hero .btn.btn-ghost:hover,
+.df-page-hero .tx-actions .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+.df-page-hero .bk-stats-row,
+.df-page-hero .rp-stats-row,
+.df-page-hero .stats-grid {
+  margin-bottom: 1rem;
+}
+.df-page-hero .bk-filter-btn,
+.df-page-hero .bk-hist-filter-btn,
+.df-page-hero .rp-filter-buttons button,
+.df-page-hero .booking-filter-buttons button,
+.df-page-hero .filter-bar .seg button {
+  color: rgba(226, 232, 240, 0.78) !important;
+}
+.df-page-hero .bk-filter-btn.active,
+.df-page-hero .bk-hist-filter-btn.active,
+.df-page-hero .rp-filter-buttons button.active,
+.df-page-hero .booking-filter-buttons button.active,
+.df-page-hero .filter-bar .seg button.active {
+  background: #2563EB !important;
+  color: #fff !important;
+}
+
+.df-page-hero .btn-back-dash {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(226, 232, 240, 0.22);
+  color: #f8fafc;
+}
+.df-page-hero .btn-back-dash:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.df-page-hero .badge-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #FACC15;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+#addPropertyModal .df-modal-hero {
+  background: #0B1428;
+  margin: -1.5rem -1.5rem 1.25rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 16px 16px 0 0;
+  align-items: flex-start;
+}
+#addPropertyModal .df-modal-hero h3 {
+  color: #fff;
+  margin: 0 0 6px;
+}
+#addPropertyModal .df-modal-hero-sub {
+  margin: 0;
+  color: rgba(203, 213, 225, 0.72);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  max-width: 420px;
+}
+#addPropertyModal .df-modal-hero .modal-close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+.df-conv-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #F1F5FC;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0 12px;
+  height: 40px;
+}
+.df-conv-search i { color: #94a3b8; font-size: 0.8rem; }
+.df-conv-search input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: 600 0.85rem 'Plus Jakarta Sans', sans-serif;
+  color: #0f172a;
+}
+
+.select-input {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  padding: 0 12px;
+  font: 700 0.82rem 'Plus Jakarta Sans', sans-serif;
+  color: #334155;
+}
+.df-page-hero .select-input {
+  border-color: transparent;
+}

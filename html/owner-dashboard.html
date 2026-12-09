@@ -11,7 +11,6 @@
   <!-- Leaflet CSS for Map Location Picker -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="css/premium.css"/>
-
   <link rel="stylesheet" href="css/owner-dashboard.css"/>
 
 </head>
@@ -106,10 +105,10 @@
 
       <!-- 1. OVERVIEW TAB -->
       <div id="tab-overview" class="tab-view active">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Property management</p>
-            <h1>Good morning, <span id="greet-name">Rachel</span></h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Good morning, <span id="greet-name">Rachel</span></h1>
+            <p class="df-page-hero-sub">Property management overview — track listings, booking requests, and tenant messages.</p>
           </div>
         </div>
 
@@ -182,16 +181,20 @@
 
       <!-- 2. MY PROPERTIES TAB -->
       <div id="tab-properties" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Property management</p>
-            <h1>My Properties</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading has-actions">
+            <div>
+              <h1 class="df-page-hero-title">My Properties</h1>
+              <p class="df-page-hero-sub">Manage listings, availability, and pricing for your student housing.</p>
+            </div>
+            <button class="btn-add-property" onclick="openAddPropertyModal()">
+              <i class="fa-solid fa-plus"></i> Add property
+            </button>
           </div>
-          <button class="btn-add-property" onclick="openAddPropertyModal()">
-            <i class="fa-solid fa-plus"></i> Add property
-          </button>
+          <div class="df-hero-meta">
+            <span class="df-hero-pill" id="ownerPropCountPill"><i class="fa-solid fa-house-chimney"></i> Your listings</span>
+          </div>
         </div>
-        <p style="color: #64748b; margin-bottom: 1.5rem;">Manage listings, availability, and pricing.</p>
 
         <div class="properties-grid" id="propertiesGridTab">
           <!-- Dynamically populated -->
@@ -200,29 +203,23 @@
 
       <!-- PROPERTY ARCHIVE TAB -->
       <div id="tab-archive" class="tab-view">
-        <div class="dash-header-row">
-          <div class="dash-title-area">
-            <p>Property management</p>
-            <h1>Property Archive</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Property Archive</h1>
+            <p class="df-page-hero-sub">Archived listings are hidden from students. Restore a listing within 30 days to make it active again.</p>
           </div>
         </div>
-        <p style="color: #64748b; margin-bottom: 1.5rem;">Archived listings are hidden from students. Restore a listing within 30 days to make it active again.</p>
         <div class="properties-grid" id="archivedPropertiesGrid"></div>
       </div>
 
       <!-- 3. BOOKING REQUESTS TAB -->
       <div id="tab-requests" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1.5rem;">
-          <div class="dash-title-area">
-            <p>Property management</p>
-            <h1>Booking Requests</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Booking Requests</h1>
+            <p class="df-page-hero-sub">Review student requests, approve move-ins, and keep active bookings organized.</p>
           </div>
-        </div>
 
-        <!-- ── ACTIVE REQUESTS PANEL ── -->
-        <div id="bkPanelActive">
-
-          <!-- Summary stat cards (clickable — filter the table) -->
           <div class="bk-stats-row">
             <button class="bk-stat-card bk-stat-active" data-bk-filter="all" onclick="setBkFilter('all')" title="Show all requests">
               <div class="bk-stat-icon all"><i class="fa-regular fa-calendar-days"></i></div>
@@ -247,7 +244,6 @@
             </button>
           </div>
 
-          <!-- Search + filter toolbar -->
           <div class="bk-toolbar">
             <div class="bk-search-wrap">
               <i class="fa-solid fa-magnifying-glass"></i>
@@ -259,7 +255,9 @@
               <button class="bk-filter-btn"         data-bk-filter="approved"  onclick="setBkFilter('approved')">Approved <span class="bk-filter-count" id="bkFcApproved">0</span></button>
             </div>
           </div>
+        </div>
 
+        <div id="bkPanelActive">
           <div id="ownerBookingsContainer"></div>
         </div><!-- /bkPanelActive -->
 
@@ -268,13 +266,11 @@
 
       <!-- 3b. BOOKING HISTORY TAB (separate page) -->
       <div id="tab-history" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1.5rem;">
-          <div class="dash-title-area">
-            <p>Property management</p>
-            <h1>Booking History</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Booking History</h1>
+            <p class="df-page-hero-sub">Finished bookings: completed move-ins, declined, cancelled, and expired requests.</p>
           </div>
-        </div>
-        <p style="color: #64748b; margin-bottom: 1.5rem;">Finished bookings: completed move-ins, declined, cancelled, and expired requests.</p>
           <div class="bk-hist-toolbar">
             <div class="bk-search-wrap">
               <i class="fa-solid fa-magnifying-glass"></i>
@@ -287,22 +283,30 @@
               <button class="bk-hist-filter-btn"         data-bkh-filter="cancelled" onclick="setBkHistFilter('cancelled')">Cancelled <span class="bk-filter-count" id="bkHFcCancelled">0</span></button>
             </div>
           </div>
+        </div>
           <div id="bkHistoryContainer"></div>
       </div><!-- /tab-history -->
 
       <!-- 4. MESSAGES TAB (SPLIT-SCREEN CONVERSATION INBOX) -->
       <div id="tab-messages" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1rem;">
-          <div class="dash-title-area">
-            <p>Inbox</p>
-            <h1>Conversations</h1>
+        <div class="df-page-hero compact">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Messages</h1>
+            <p class="df-page-hero-sub">Keep up with prospective and current tenants.</p>
           </div>
         </div>
-        <p style="color: #64748b; margin-bottom: 1.75rem;">Keep up with prospective and current tenants.</p>
 
         <div style="display: grid; grid-template-columns: 320px 1fr; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; height: 600px; overflow: hidden;">
-          <div style="border-right: 1px solid #e2e8f0; overflow-y: auto;" id="conversationsListContainer">
-            <div style="padding: 1.25rem; color: #64748b; font-size: 0.85rem;">Loading conversations...</div>
+          <div style="border-right: 1px solid #e2e8f0; display:flex; flex-direction:column; min-height:0;">
+            <div style="padding: 12px; border-bottom: 1px solid #e2e8f0; background:#fff;">
+              <div class="df-conv-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="convSearch" placeholder="Search conversations…" aria-label="Search conversations" oninput="renderConversationsSidebar()" autocomplete="off"/>
+              </div>
+            </div>
+            <div style="overflow-y: auto; flex:1;" id="conversationsListContainer">
+              <div style="padding: 1.25rem; color: #64748b; font-size: 0.85rem;">Loading conversations...</div>
+            </div>
           </div>
           <div style="display: flex; flex-direction: column; background: #f8fafc;" id="activeChatWindow">
             <div style="padding: 1.25rem; border-bottom: 1px solid #e2e8f0; background: #ffffff; font-weight: 700; color: #0f172a;" id="activeChatHeader">Select a conversation</div>
@@ -319,13 +323,12 @@
 
       <!-- 5. REVIEWS TAB -->
       <div id="tab-reviews" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1rem;">
-          <div class="dash-title-area">
-            <p>Property management</p>
-            <h1>Reviews & Ratings</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Reviews & Ratings</h1>
+            <p class="df-page-hero-sub">Pick a property to see its rating and what students are saying about it.</p>
           </div>
         </div>
-        <p style="color: #64748b; margin-bottom: 1.75rem;">Pick a property to see its rating and what students are saying about it.</p>
 
         <div id="ownerReviewsContainer">
           <div class="empty-state-card">
@@ -338,9 +341,11 @@
 
       <!-- 6. PROFILE TAB -->
       <div id="tab-profile" class="tab-view">
-        <div class="profile-page-heading">
-          <h1>My Profile</h1>
-          <p>Keep your account and business information current for students.</p>
+        <div class="df-page-hero compact">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">My Profile</h1>
+            <p class="df-page-hero-sub">Keep your account and business information current for students.</p>
+          </div>
         </div>
 
         <div class="profile-layout">
@@ -416,10 +421,21 @@
 
       <!-- 7. PROPERTY DETAIL VIEW -->
       <div id="tab-property-detail" class="tab-view">
-        <div class="back-btn-row">
-          <button class="btn-back-dash" onclick="switchTab('properties', document.querySelector('.sidebar-nav li:nth-child(2) .nav-item'))">
-            <i class="fa-solid fa-arrow-left"></i> Back to My Properties
-          </button>
+        <div class="df-page-hero compact">
+          <div class="df-page-hero-heading has-actions">
+            <div>
+              <h1 class="df-page-hero-title" id="detailPropName">Yalung Apartment</h1>
+              <p class="df-page-hero-sub">
+                <span class="badge-type" id="detailPropType">Apartment</span>
+                · <i class="fa-solid fa-location-dot"></i> <span id="detailPropLocation">Minglanilla, Cebu</span>
+                · <i class="fa-regular fa-user"></i> <span id="detailPropSlots">1 slot left</span>
+                · <span style="color:#FACC15;font-weight:700;"><i class="fa-solid fa-star"></i> <span id="detailPropRating">New</span></span>
+              </p>
+            </div>
+            <button class="btn-back-dash" onclick="switchTab('properties', document.querySelector('.sidebar-nav li:nth-child(2) .nav-item'))">
+              <i class="fa-solid fa-arrow-left"></i> Back to My Properties
+            </button>
+          </div>
         </div>
 
         <!-- Photo Gallery Grid -->
@@ -429,16 +445,11 @@
 
         <div class="detail-layout-grid">
           <div class="detail-left-col">
-            <div class="detail-title-block">
+            <div class="detail-title-block" style="display:none" aria-hidden="true">
               <div class="detail-title-row">
-                <h1 id="detailPropName">Yalung Apartment</h1>
+                <h1>Yalung Apartment</h1>
               </div>
-              <div class="detail-badges-row">
-                <span class="badge-type" id="detailPropType">Apartment</span>
-                <span><i class="fa-solid fa-location-dot"></i> <span id="detailPropLocation">Minglanilla, Cebu</span></span>
-                <span><i class="fa-regular fa-user"></i> <span id="detailPropSlots">1 slot left</span></span>
-                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-star"></i> <span id="detailPropRating">New</span></span>
-              </div>
+              <div class="detail-badges-row"></div>
             </div>
 
             <div class="detail-info-card">
@@ -528,8 +539,11 @@
 
   <div class="modal-backdrop" id="addPropertyModal">
     <div class="modal-card">
-      <div class="modal-header-row">
-        <h3 id="modalTitleText">Add New Listing</h3>
+      <div class="modal-header-row df-modal-hero">
+        <div>
+          <h3 id="modalTitleText">Add New Listing</h3>
+          <p class="df-modal-hero-sub">Same DormFinder listing wizard — details, amenities, photos, rooms, then review.</p>
+        </div>
         <button class="modal-close-btn" onclick="closeAddPropertyModal()"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
@@ -1085,9 +1099,9 @@
     }
 
     function updateSelectedCoords(lat, lon) {
-      document.getElementById('propLat').value = lat.toFixed(4);
-      document.getElementById('propLon').value = lon.toFixed(4);
-      document.getElementById('selectedCoordsText').textContent = `Selected Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+      document.getElementById('propLat').value = Number(lat).toFixed(6);
+      document.getElementById('propLon').value = Number(lon).toFixed(6);
+      document.getElementById('selectedCoordsText').textContent = `Selected Coordinates: ${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
       // Reverse-geocode to get the real barangay
       _detectBarangay(lat, lon);
     }
@@ -1102,42 +1116,13 @@
       if (label) label.textContent = 'Detecting…';
       _brgayDetectTimer = setTimeout(async () => {
         try {
-          const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lon}`;
-          const res = await fetch(url, { headers: { 'User-Agent': 'DormFinder/1.0' } });
+          // Server-side resolver normalizes OSM Unicode ward labels (Ⅲ → III)
+          // and prefers Poblacion Ward over broader suburb envelopes like Calajo-an.
+          const url = `/api/geocode/barangay?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+          const res = await fetch(url);
           if (!res.ok) throw new Error('Geocoder error');
           const data = await res.json();
-          const addr = data.address || {};
-
-          const BARANGAYS = [
-            'Cadulawan','Calajo-an','Camp 7','Camp 8','Cuanos',
-            'Guindaruhan','Linao','Manduang','Pakigne',
-            'Poblacion Ward I','Poblacion Ward II','Poblacion Ward III','Poblacion Ward IV',
-            'Tubod','Tulay','Tunghaan','Tungkil','Tungkop','Vito',
-          ];
-          const lookup = {};
-          BARANGAYS.forEach(b => { lookup[b.toLowerCase()] = b; });
-          const aliases = {
-            'ward 1':'Poblacion Ward I','ward i':'Poblacion Ward I',
-            'ward 2':'Poblacion Ward II','ward ii':'Poblacion Ward II',
-            'ward 3':'Poblacion Ward III','ward iii':'Poblacion Ward III',
-            'ward 4':'Poblacion Ward IV','ward iv':'Poblacion Ward IV',
-            'tungkob':'Tungkop',
-          };
-
-          const candidates = [
-            addr.quarter, addr.suburb, addr.neighbourhood,
-            addr.hamlet, addr.village, addr.town,
-          ].filter(Boolean);
-
-          let detected = null;
-          for (const c of candidates) {
-            const low = c.trim().toLowerCase();
-            if (lookup[low]) { detected = lookup[low]; break; }
-            for (const [alias, canon] of Object.entries(aliases)) {
-              if (low.includes(alias)) { detected = canon; break; }
-            }
-            if (detected) break;
-          }
+          const detected = data.barangay || null;
 
           if (label) {
             if (detected) {
@@ -1317,6 +1302,10 @@
       const activeCount = active.filter(x => (x.p.status || 'approved') === 'approved' && !x.p.adminDisabledAt).length;
       document.getElementById('stat-active-listings').textContent = activeCount;
       document.getElementById('stat-total-props').textContent = count;
+      const propPill = document.getElementById('ownerPropCountPill');
+      if (propPill) {
+        propPill.innerHTML = `<i class="fa-solid fa-house-chimney"></i> ${count} listing${count === 1 ? '' : 's'} · ${activeCount} active`;
+      }
     }
 
     function startReactivationContact(index) {
@@ -1659,7 +1648,7 @@
           <div class="empty-state-card">
             <div class="empty-icon-circle"><i class="fa-regular fa-calendar-days"></i></div>
             <h3 style="font-size:1.1rem;font-weight:800;color:#0f172a;margin-bottom:6px;">${labels[f] || 'No requests'}</h3>
-            <p style="font-size:0.875rem;color:#64748b;">${q ? 'No results match your search.' : 'New requests and approved bookings waiting for move-in appear here.'}</p>
+            <p style="font-size:0.875rem;color:#64748b;">${q ? 'No results match your search.' : 'New requests and approved bookings waiting for move-in appear here. After you mark Moved In, the booking moves to Booking History → Completed.'}</p>
           </div>`;
         return;
       }
@@ -1747,8 +1736,12 @@
     function bkConfirmAction(bookingId, status) {
       const b = ownerBookings.find(x => x.id === bookingId);
       if (!b) return;
-      const labels = { approved: 'approve', rejected: 'decline', confirmed: 'mark as moved in' };
-      if (!confirm(`${labels[status] ? labels[status].charAt(0).toUpperCase() + labels[status].slice(1) : 'Update'} the booking request from ${b.student_name} for ${b.property_name}?`)) return;
+      const prompts = {
+        approved: `Approve the booking request from ${b.student_name} for ${b.property_name}?`,
+        rejected: `Decline the booking request from ${b.student_name} for ${b.property_name}?`,
+        confirmed: `Mark ${b.student_name} as moved in for ${b.property_name}?\n\nThis completes the request. It will leave Booking Requests and appear under Booking History → Completed.`
+      };
+      if (!confirm(prompts[status] || `Update the booking request from ${b.student_name} for ${b.property_name}?`)) return;
       respondBooking(bookingId, status);
     }
 
@@ -2127,6 +2120,13 @@
       }
     }
 
+    let _bkHistOpenFilter = null;
+
+    function goToBookingHistoryCompleted() {
+      _bkHistOpenFilter = 'confirmed';
+      goToTab('history');
+    }
+
     async function respondBooking(bookingId, status) {
       try {
         const response = await fetch(`/api/bookings/${bookingId}/status`, {
@@ -2139,10 +2139,15 @@
         if (response.ok && data.success) {
           closeStudentProfile();
           closeBookingDetail();
-          dfToast(data.message || `Booking request has been ${status}.`, 'success');
           await fetchOwnerBookings();
           // fetchOwnerBookings() above already refreshed Booking History too
           if (typeof fetchOwnerProperties === 'function') fetchOwnerProperties();
+          if (status === 'confirmed') {
+            dfToast('Move-in recorded. Opening Booking History → Completed.', 'success');
+            goToBookingHistoryCompleted();
+          } else {
+            dfToast(data.message || `Booking request has been ${status}.`, 'success');
+          }
         } else {
           dfToast(data.message || 'Failed to update booking status.', 'error');
         }
@@ -2190,13 +2195,22 @@
       document.getElementById('badge-messages').textContent = threads.length;
       document.getElementById('stat-messages').textContent = threads.length;
 
+      const q = (document.getElementById('convSearch')?.value || '').trim().toLowerCase();
+      const visible = q
+        ? threads.filter(t => `${t.partnerName} ${t.propertyName} ${t.lastMessage}`.toLowerCase().includes(q))
+        : threads;
+
       if (threads.length === 0) {
         container.innerHTML = `<div style="padding: 1.5rem; color: #64748b; text-align: center; font-size: 0.85rem;">No conversations yet.</div>`;
         return;
       }
+      if (visible.length === 0) {
+        container.innerHTML = `<div style="padding: 1.5rem; color: #64748b; text-align: center; font-size: 0.85rem;">No conversations match your search.</div>`;
+        return;
+      }
 
       let html = '';
-      threads.forEach(t => {
+      visible.forEach(t => {
         const isSelected = activeChatPartnerEmail === t.partnerEmail && activeChatPropertyId === t.propertyId;
         html += `
           <div onclick="selectConversation('${t.partnerEmail}', '${t.partnerName}', ${t.propertyId}, '${t.propertyName}')" style="padding: 1rem 1.25rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; background: ${isSelected ? '#f1f5f9' : '#ffffff'};">
@@ -2620,8 +2634,10 @@
         document.querySelectorAll('.bk-stat-card').forEach(c => c.classList.toggle('bk-stat-active', c.dataset.bkFilter === 'all'));
         fetchOwnerBookings();
       } else if (tabId === 'history') {
-        _bkHistActiveFilter = 'all';
-        document.querySelectorAll('.bk-hist-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.bkhFilter === 'all'));
+        const openFilter = _bkHistOpenFilter || 'all';
+        _bkHistOpenFilter = null;
+        _bkHistActiveFilter = openFilter;
+        document.querySelectorAll('.bk-hist-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.bkhFilter === openFilter));
         fetchBookingHistory();
       } else if (tabId === 'messages') {
         fetchUserMessages();
@@ -2764,7 +2780,7 @@
         payButton.disabled = c.status === 'paid' || !c.paymongoEnabled;
         payButton.textContent = c.status === 'paid' ? 'Already paid' : c.paymongoEnabled ? 'Pay with GCash' : 'Checkout unavailable';
         document.getElementById('gcashPayRecipient').textContent = c.paymongoMode === 'test'
-          ? 'PayMongo test checkout · GCash only · no real charge'
+          ? 'PayMongo test checkout · GCash only · no real charge (local test OK without a live secret key)'
           : 'PayMongo secure checkout · GCash only';
         document.getElementById('gcashPayModal').classList.add('open');
         document.getElementById('gcashPayModal').setAttribute('aria-hidden', 'false');

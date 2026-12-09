@@ -171,7 +171,8 @@
         <div class="browse-search-section">
           <div class="browse-search-heading">
             <h1 class="browse-heading">Find Your <span class="grad">Perfect Accommodation</span></h1>
-            <p class="browse-subheading">Discover verified boarding houses and dormitories near your campus in Minglanilla, Cebu.</p>
+            <p class="browse-subheading">Discover verified boarding houses and dormitories near St. Cecilia’s College in Minglanilla, Cebu.</p>
+            <div class="scc-fixed-badge" aria-label="Reference school"><i class="fa-solid fa-graduation-cap"></i> Near St. Cecilia’s College</div>
           </div>
 
           <!-- Main search bar -->
@@ -275,8 +276,17 @@
             <div class="browse-active-chips" id="browseActiveChips"></div>
           </div>
           <div class="browse-results-right">
+            <select class="browse-sort-select" id="browseWalkFilter" onchange="filterDorms()" title="Filter by walking distance to SCC">
+              <option value="">Any walking distance</option>
+              <option value="500">Under 500 m walk</option>
+              <option value="1000">Under 1 km walk</option>
+              <option value="2000">Under 2 km walk</option>
+              <option value="3000">Under 3 km walk</option>
+            </select>
             <select class="browse-sort-select" id="browseSortSelect" onchange="filterDorms()">
               <option value="default">Sort: Default</option>
+              <option value="nearest-scc">Nearest to SCC</option>
+              <option value="farthest-scc">Farthest from SCC</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
               <option value="name-asc">Name: A–Z</option>
@@ -303,66 +313,84 @@
         <div class="detail-layout-grid">
           <div class="detail-left-col">
 
-            <!-- Title block -->
-            <div class="detail-title-block">
-              <div class="detail-title-row">
-                <h1 id="sdPropName">Sunrise Dormitory</h1>
-              </div>
-              <div class="detail-badges-row">
-                <span class="badge-type" id="sdPropType">Dormitory</span>
-                <span><i class="fa-solid fa-location-dot"></i> <span id="sdPropLocation">Minglanilla, Cebu</span></span>
-                <span><i class="fa-solid fa-star" style="color:#FFC928"></i> <span id="sdPropRating">New</span></span>
-              </div>
-              <button class="cmp-detail-btn" id="sdCompareBtn" onclick="if (activeSelectedProperty) toggleCompare(activeSelectedProperty.id)"><i class="fa-solid fa-code-compare"></i> Compare</button>
-            </div>
-
-            <!-- Description -->
-            <div class="detail-section-block">
-              <div class="detail-section-title"><i class="fa-regular fa-file-lines"></i> About this property</div>
-              <div class="detail-desc-box" id="sdPropDesc">A clean and safe dormitory located near the school, perfect for students.</div>
-            </div>
-
-            <!-- Amenities -->
-            <div class="detail-section-block">
-              <div class="detail-section-title"><i class="fa-regular fa-circle-check"></i> Amenities</div>
-              <div class="detail-amenities-grid" id="sdAmenitiesContainer"></div>
-            </div>
-
-            <!-- House Rules -->
-            <div class="detail-section-block">
-              <div class="detail-section-title"><i class="fa-solid fa-shield-halved"></i> House Rules</div>
-              <div class="detail-rules-box" id="sdPropRules">No visitors after 10PM. Quiet hours 10PM–6AM.</div>
-            </div>
-
-            <!-- Location -->
-            <div class="detail-section-block">
-              <div class="detail-section-title"><i class="fa-solid fa-location-dot"></i> Location</div>
-              <div class="detail-map-box">
-                <div id="sdMap" style="width:100%;height:100%;"></div>
-                <div class="campus-map-legend" aria-label="Map legend">
-                  <span><i class="legend-dorm"></i> Dorm</span>
-                  <span><i class="fa-solid fa-graduation-cap legend-scc"></i> SCC · St. Cecilia’s College</span>
-                  <span id="sdCampusDistance">Approximate distance</span>
-                </div>
-                <a id="sdMapLink" href="https://www.openstreetmap.org/?mlat=10.255&mlon=123.780#map=14/10.255/123.780" target="_blank" rel="noopener" class="btn-open-maps">
-                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Maps
-                </a>
-              </div>
-            </div>
-
-            <!-- Property Owner -->
-            <div class="detail-section-block">
-              <div class="detail-section-title"><i class="fa-regular fa-user"></i> Property Owner</div>
-              <div class="owner-contact-card">
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <div id="sdOwnerInitials" style="width:44px;height:44px;background:#2563EB;color:#fff;font-weight:800;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0;">PO</div>
-                  <div>
-                    <div id="sdOwnerName" style="font-size:0.95rem;font-weight:800;color:#0f172a;">Property Owner</div>
-                    <div id="sdOwnerEmail" style="font-size:0.78rem;color:#64748b;margin-top:2px;">owner@dormfinder.com</div>
+            <article class="detail-info-panel">
+              <!-- Header -->
+              <header class="detail-section detail-header">
+                <div class="detail-header-main">
+                  <div class="detail-title-row">
+                    <h1 id="sdPropName">Sunrise Dormitory</h1>
+                  </div>
+                  <div class="detail-badges-row">
+                    <span class="badge-type" id="sdPropType">Dormitory</span>
+                    <span><i class="fa-solid fa-location-dot"></i> <span id="sdPropLocation">Minglanilla, Cebu</span></span>
+                    <span><i class="fa-solid fa-star" style="color:#FFC928"></i> <span id="sdPropRating">New</span></span>
                   </div>
                 </div>
-              </div>
-            </div>
+                <button class="cmp-detail-btn" id="sdCompareBtn" onclick="if (activeSelectedProperty) toggleCompare(activeSelectedProperty.id)"><i class="fa-solid fa-code-compare"></i> Compare</button>
+              </header>
+
+              <!-- Description -->
+              <section class="detail-section">
+                <h2 class="detail-section-title"><i class="fa-regular fa-file-lines"></i> About this property</h2>
+                <div class="detail-desc-box" id="sdPropDesc">A clean and safe dormitory located near the school, perfect for students.</div>
+              </section>
+
+              <!-- Amenities -->
+              <section class="detail-section">
+                <h2 class="detail-section-title"><i class="fa-regular fa-circle-check"></i> Amenities</h2>
+                <div class="detail-amenities-grid" id="sdAmenitiesContainer"></div>
+              </section>
+
+              <!-- House Rules -->
+              <section class="detail-section">
+                <h2 class="detail-section-title"><i class="fa-solid fa-shield-halved"></i> House Rules</h2>
+                <div class="detail-rules-box" id="sdPropRules">No visitors after 10PM. Quiet hours 10PM–6AM.</div>
+              </section>
+
+              <!-- Location & Directions (fixed destination: St. Cecilia's College) -->
+              <section class="detail-section">
+                <h2 class="detail-section-title"><i class="fa-solid fa-route"></i> Location &amp; Directions</h2>
+                <div class="scc-walk-highlight" aria-label="Walking distance to St. Cecilia's College">
+                  <div class="scc-walk-highlight-copy">
+                    <strong><i class="fa-solid fa-person-walking"></i> Near St. Cecilia’s College</strong>
+                    <span><span id="sdRouteDistance">—</span> · <span id="sdRouteDuration">—</span></span>
+                  </div>
+                  <button type="button" class="btn-view-route" id="sdViewRouteBtn" onclick="if (activeSelectedProperty) DfSccWalking.openRouteModal(activeSelectedProperty)">
+                    <i class="fa-solid fa-person-walking"></i> View Route
+                  </button>
+                </div>
+                <div class="scc-directions-panel">
+                  <div class="scc-directions-row"><span>Property</span><strong id="sdRoutePropertyName">—</strong></div>
+                  <div class="scc-directions-row"><span>Destination</span><strong>St. Cecilia’s College</strong></div>
+                </div>
+                <div class="detail-map-box">
+                  <div id="sdMap" style="width:100%;height:100%;"></div>
+                  <div class="campus-map-legend" aria-label="Map legend">
+                    <span><i class="legend-dorm"></i> Dorm</span>
+                    <span><i class="fa-solid fa-graduation-cap legend-scc"></i> SCC · St. Cecilia’s College</span>
+                    <span id="sdCampusDistance">Walking route to SCC</span>
+                  </div>
+                  <a id="sdMapLink" href="https://www.openstreetmap.org/?mlat=10.244691&mlon=123.794411#map=16/10.244691/123.794411" target="_blank" rel="noopener" class="btn-open-maps">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Maps
+                  </a>
+                </div>
+              </section>
+
+              <!-- Property Owner -->
+              <section class="detail-section detail-section-last">
+                <h2 class="detail-section-title"><i class="fa-regular fa-user"></i> Property Owner</h2>
+                <button type="button" class="owner-contact-card owner-profile-trigger" id="sdOwnerCard" onclick="openOwnerProfile()" aria-label="View owner profile">
+                  <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;text-align:left;">
+                    <div id="sdOwnerInitials" style="width:44px;height:44px;background:#2563EB;color:#fff;font-weight:800;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0;">PO</div>
+                    <div style="min-width:0;">
+                      <div id="sdOwnerName" style="font-size:0.95rem;font-weight:800;color:#0f172a;">Property Owner</div>
+                      <div id="sdOwnerEmail" style="font-size:0.78rem;color:#64748b;margin-top:2px;">owner@dormfinder.com</div>
+                      <div style="font-size:0.72rem;font-weight:700;color:#2563EB;margin-top:4px;">View owner profile →</div>
+                    </div>
+                  </div>
+                </button>
+              </section>
+            </article>
 
             <!-- Reviews & Recommendations -->
             <div class="rv-section">
@@ -427,30 +455,30 @@
 
       <!-- 4. MY BOOKINGS TAB -->
       <div id="tab-bookings" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1rem;">
-          <div class="dash-title-area">
-            <p>Student dashboard</p>
-            <h1>My Bookings</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">My Bookings</h1>
+            <p class="df-page-hero-sub">Track owner responses, room reservations, and move-in records for your requests.</p>
           </div>
-        </div>
-        <p class="booking-page-intro">Track owner responses, room reservations, and move-in records for your requests.</p>
 
-        <div class="booking-summary-grid" aria-label="Booking summary">
-          <button class="booking-summary-card" onclick="setBookingFilter('all')"><span class="booking-summary-icon blue"><i class="fa-solid fa-bookmark"></i></span><span class="booking-summary-value" id="bookingStatTotal">0</span><span class="booking-summary-label">Total bookings</span></button>
-          <button class="booking-summary-card" onclick="setBookingFilter('pending')"><span class="booking-summary-icon amber"><i class="fa-regular fa-clock"></i></span><span class="booking-summary-value" id="bookingStatPending">0</span><span class="booking-summary-label">Pending</span></button>
-          <button class="booking-summary-card" onclick="setBookingFilter('confirmed')"><span class="booking-summary-icon blue"><i class="fa-solid fa-circle-check"></i></span><span class="booking-summary-value" id="bookingStatConfirmed">0</span><span class="booking-summary-label">Confirmed</span><span class="booking-summary-hint">Owner accepted or moved in</span></button>
-          <button class="booking-summary-card" onclick="setBookingFilter('rejected')"><span class="booking-summary-icon red"><i class="fa-solid fa-circle-xmark"></i></span><span class="booking-summary-value" id="bookingStatRejected">0</span><span class="booking-summary-label">Rejected</span></button>
-        </div>
-        <div class="booking-filter-row" role="group" aria-label="Filter bookings by status">
-          <div class="booking-filter-buttons">
-            <button class="active" data-booking-filter="all" onclick="setBookingFilter('all')">All</button>
-            <button data-booking-filter="pending" onclick="setBookingFilter('pending')">Pending</button>
-            <button data-booking-filter="confirmed" onclick="setBookingFilter('confirmed')">Confirmed</button>
-            <button data-booking-filter="rejected" onclick="setBookingFilter('rejected')">Rejected</button>
-            <button data-booking-filter="cancelled" onclick="setBookingFilter('cancelled')">Cancelled</button>
-            <button data-booking-filter="expired" onclick="setBookingFilter('expired')">Expired</button>
+          <div class="booking-summary-grid" aria-label="Booking summary">
+            <button class="booking-summary-card" onclick="setBookingFilter('all')"><span class="booking-summary-icon blue"><i class="fa-solid fa-bookmark"></i></span><span class="booking-summary-value" id="bookingStatTotal">0</span><span class="booking-summary-label">Total bookings</span></button>
+            <button class="booking-summary-card" onclick="setBookingFilter('pending')"><span class="booking-summary-icon amber"><i class="fa-regular fa-clock"></i></span><span class="booking-summary-value" id="bookingStatPending">0</span><span class="booking-summary-label">Pending</span></button>
+            <button class="booking-summary-card" onclick="setBookingFilter('confirmed')"><span class="booking-summary-icon blue"><i class="fa-solid fa-circle-check"></i></span><span class="booking-summary-value" id="bookingStatConfirmed">0</span><span class="booking-summary-label">Confirmed</span><span class="booking-summary-hint">Owner accepted or moved in</span></button>
+            <button class="booking-summary-card" onclick="setBookingFilter('rejected')"><span class="booking-summary-icon red"><i class="fa-solid fa-circle-xmark"></i></span><span class="booking-summary-value" id="bookingStatRejected">0</span><span class="booking-summary-label">Rejected</span></button>
           </div>
-          <span class="booking-results-count" id="bookingResultsCount">0 bookings</span>
+
+          <div class="booking-filter-row" role="group" aria-label="Filter bookings by status">
+            <div class="booking-filter-buttons">
+              <button class="active" data-booking-filter="all" onclick="setBookingFilter('all')">All</button>
+              <button data-booking-filter="pending" onclick="setBookingFilter('pending')">Pending</button>
+              <button data-booking-filter="confirmed" onclick="setBookingFilter('confirmed')">Confirmed</button>
+              <button data-booking-filter="rejected" onclick="setBookingFilter('rejected')">Rejected</button>
+              <button data-booking-filter="cancelled" onclick="setBookingFilter('cancelled')">Cancelled</button>
+              <button data-booking-filter="expired" onclick="setBookingFilter('expired')">Expired</button>
+            </div>
+            <span class="booking-results-count" id="bookingResultsCount">0 bookings</span>
+          </div>
         </div>
 
         <div id="studentBookingsContainer" class="student-bookings-grid">
@@ -464,15 +492,26 @@
 
       <!-- 5. SAVED DORMS TAB -->
       <div id="tab-saved" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1rem;">
-          <div class="dash-title-area">
-            <p>Student dashboard</p>
-            <h1>Saved Dorms</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Saved Dorms</h1>
+            <p class="df-page-hero-sub">Your favorite places, all in one spot. Saved listings stay available after you sign out and sign back in.</p>
+          </div>
+          <div class="df-hero-meta">
+            <span class="df-hero-pill" id="saved-listings-header"><i class="fa-regular fa-heart"></i> <span id="saved-count-text">0 verified listings</span></span>
+          </div>
+          <div class="filter-bar" style="margin-top:1.15rem;">
+            <div class="df-conv-search" style="min-width:220px;flex:1;max-width:320px;">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="search" id="savedSearch" placeholder="Search saved dorms…" aria-label="Search saved dorms" oninput="renderSavedDormsGrid()" autocomplete="off"/>
+            </div>
+            <select class="select-input" id="savedSort" onchange="renderSavedDormsGrid()" aria-label="Sort saved dorms">
+              <option value="name">Sort by name</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+            </select>
           </div>
         </div>
-        <p style="color: #64748b; margin-bottom: 1.5rem;">Your favorite places, all in one spot.</p>
-
-        <div style="font-weight: 700; color: #0f172a; margin-bottom: 1rem;" id="saved-listings-header">Saved dorms <span style="font-weight: 400; color: #64748b; font-size: 0.85rem;" id="saved-count-text">0 verified listings</span></div>
 
         <div id="savedDormsContainer">
           <div class="empty-state-card" style="grid-column: auto;">
@@ -484,16 +523,24 @@
 
       <!-- 6. MESSAGES TAB (SPLIT-SCREEN CONVERSATION INBOX) -->
       <div id="tab-messages" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1rem;">
-          <div class="dash-title-area">
-            <p>Inbox</p>
-            <h1>Conversations</h1>
+        <div class="df-page-hero compact">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Messages</h1>
+            <p class="df-page-hero-sub">Chat with property owners about listings and booking details.</p>
           </div>
         </div>
 
         <div style="display: grid; grid-template-columns: 320px 1fr; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; height: 600px; overflow: hidden;">
-          <div style="border-right: 1px solid #e2e8f0; overflow-y: auto;" id="conversationsListContainer">
-            <div style="padding: 1.25rem; color: #64748b; font-size: 0.85rem;">Loading conversations...</div>
+          <div style="border-right: 1px solid #e2e8f0; display:flex; flex-direction:column; min-height:0;">
+            <div style="padding: 12px; border-bottom: 1px solid #e2e8f0; background:#fff;">
+              <div class="df-conv-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="convSearch" placeholder="Search conversations…" aria-label="Search conversations" oninput="renderConversationsSidebar()" autocomplete="off"/>
+              </div>
+            </div>
+            <div style="overflow-y: auto; flex:1;" id="conversationsListContainer">
+              <div style="padding: 1.25rem; color: #64748b; font-size: 0.85rem;">Loading conversations...</div>
+            </div>
           </div>
           <div style="display: flex; flex-direction: column; background: #f8fafc;" id="activeChatWindow">
             <div style="padding: 1.25rem; border-bottom: 1px solid #e2e8f0; background: #ffffff; font-weight: 700; color: #0f172a;" id="activeChatHeader">Select a conversation</div>
@@ -508,16 +555,17 @@
         </div>
       </div>
 
-      <!-- 7. PROFILE TAB -->
       <!-- COMPARE DORMS TAB -->
       <div id="tab-compare" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom: 1rem;">
-          <div class="dash-title-area">
-            <p>Student dashboard</p>
-            <h1>Compare Dorms</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">Compare Dorms</h1>
+            <p class="df-page-hero-sub">Compare up to three properties side by side and review the details that matter most to you.</p>
+          </div>
+          <div class="df-hero-meta">
+            <span class="df-hero-pill" id="compareCountPill"><i class="fa-solid fa-code-compare"></i> Selected for comparison</span>
           </div>
         </div>
-        <p style="color: #64748b; margin-bottom: 1.5rem;">Compare up to three properties side by side and review the details that matter most to you.</p>
 
         <div class="cmp-slots" id="cmpSlots"></div>
         <div id="cmpResult"></div>
@@ -525,57 +573,55 @@
 
       <!-- MY REPORTS TAB -->
       <div id="tab-reports" class="tab-view">
-        <div class="dash-header-row" style="margin-bottom:1.5rem;">
-          <div class="dash-title-area">
-            <p>Student dashboard</p>
-            <h1>My Reports</h1>
+        <div class="df-page-hero">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">My Reports</h1>
+            <p class="df-page-hero-sub">Track your submitted reports and review administrator updates. To report a property, use the flag button on its card or details page.</p>
+          </div>
+
+          <div class="rp-stats-row">
+            <button class="rp-stat-card rp-stat-active" data-rp-filter="all" onclick="setReportFilter('all')" title="Show all reports">
+              <div class="rp-stat-icon all"><i class="fa-regular fa-flag"></i></div>
+              <div><span class="rp-stat-num" id="rpStatTotal">0</span><span class="rp-stat-lbl">Total Reports</span></div>
+            </button>
+            <button class="rp-stat-card" data-rp-filter="open" onclick="setReportFilter('open')" title="Show reports under review">
+              <div class="rp-stat-icon rev"><i class="fa-regular fa-clock"></i></div>
+              <div><span class="rp-stat-num" id="rpStatReview">0</span><span class="rp-stat-lbl">Under Review</span></div>
+            </button>
+            <button class="rp-stat-card" data-rp-filter="resolved" onclick="setReportFilter('resolved')" title="Show resolved reports">
+              <div class="rp-stat-icon res"><i class="fa-solid fa-circle-check"></i></div>
+              <div><span class="rp-stat-num" id="rpStatResolved">0</span><span class="rp-stat-lbl">Resolved</span></div>
+            </button>
+            <button class="rp-stat-card" data-rp-filter="dismissed" onclick="setReportFilter('dismissed')" title="Show dismissed reports">
+              <div class="rp-stat-icon dis"><i class="fa-solid fa-ban"></i></div>
+              <div><span class="rp-stat-num" id="rpStatDismissed">0</span><span class="rp-stat-lbl">Dismissed</span></div>
+            </button>
+          </div>
+
+          <div class="rp-toolbar">
+            <div class="rp-search-wrap">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input id="rpSearch" class="rp-search" type="search" placeholder="Search by ID or property name…" aria-label="Search reports" oninput="renderStudentReports()" autocomplete="off">
+            </div>
+            <div class="rp-filter-buttons" role="group" aria-label="Filter reports by status">
+              <button class="active" data-report-filter="all"       onclick="setReportFilter('all')">All Reports <span class="rp-filter-count" id="rpFcAll">0</span></button>
+              <button              data-report-filter="open"       onclick="setReportFilter('open')">Under Review <span class="rp-filter-count" id="rpFcReview">0</span></button>
+              <button              data-report-filter="resolved"   onclick="setReportFilter('resolved')">Resolved <span class="rp-filter-count" id="rpFcResolved">0</span></button>
+              <button              data-report-filter="dismissed"  onclick="setReportFilter('dismissed')">Dismissed <span class="rp-filter-count" id="rpFcDismissed">0</span></button>
+            </div>
+            <span id="rpResultCount" class="rp-result-count"></span>
           </div>
         </div>
-        <p style="color:#64748b;font-size:.875rem;margin-bottom:1.75rem;line-height:1.6;max-width:640px;">Track your submitted reports and review administrator updates. To report a property, use the flag button on its card or details page.</p>
 
-        <!-- Summary stat cards -->
-        <div class="rp-stats-row">
-          <button class="rp-stat-card rp-stat-active" data-rp-filter="all" onclick="setReportFilter('all')" title="Show all reports">
-            <div class="rp-stat-icon all"><i class="fa-regular fa-flag"></i></div>
-            <div><span class="rp-stat-num" id="rpStatTotal">0</span><span class="rp-stat-lbl">Total Reports</span></div>
-          </button>
-          <button class="rp-stat-card" data-rp-filter="open" onclick="setReportFilter('open')" title="Show reports under review">
-            <div class="rp-stat-icon rev"><i class="fa-regular fa-clock"></i></div>
-            <div><span class="rp-stat-num" id="rpStatReview">0</span><span class="rp-stat-lbl">Under Review</span></div>
-          </button>
-          <button class="rp-stat-card" data-rp-filter="resolved" onclick="setReportFilter('resolved')" title="Show resolved reports">
-            <div class="rp-stat-icon res"><i class="fa-solid fa-circle-check"></i></div>
-            <div><span class="rp-stat-num" id="rpStatResolved">0</span><span class="rp-stat-lbl">Resolved</span></div>
-          </button>
-          <button class="rp-stat-card" data-rp-filter="dismissed" onclick="setReportFilter('dismissed')" title="Show dismissed reports">
-            <div class="rp-stat-icon dis"><i class="fa-solid fa-ban"></i></div>
-            <div><span class="rp-stat-num" id="rpStatDismissed">0</span><span class="rp-stat-lbl">Dismissed</span></div>
-          </button>
-        </div>
-
-        <!-- Toolbar: search + filter tabs -->
-        <div class="rp-toolbar">
-          <div class="rp-search-wrap">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input id="rpSearch" class="rp-search" type="search" placeholder="Search by ID or property name…" aria-label="Search reports" oninput="renderStudentReports()" autocomplete="off">
-          </div>
-          <div class="rp-filter-buttons" role="group" aria-label="Filter reports by status">
-            <button class="active" data-report-filter="all"       onclick="setReportFilter('all')">All Reports <span class="rp-filter-count" id="rpFcAll">0</span></button>
-            <button              data-report-filter="open"       onclick="setReportFilter('open')">Under Review <span class="rp-filter-count" id="rpFcReview">0</span></button>
-            <button              data-report-filter="resolved"   onclick="setReportFilter('resolved')">Resolved <span class="rp-filter-count" id="rpFcResolved">0</span></button>
-            <button              data-report-filter="dismissed"  onclick="setReportFilter('dismissed')">Dismissed <span class="rp-filter-count" id="rpFcDismissed">0</span></button>
-          </div>
-          <span id="rpResultCount" class="rp-result-count"></span>
-        </div>
-
-        <!-- Report list / table -->
         <div id="rpList"></div>
       </div>
 
       <div id="tab-profile" class="tab-view">
-        <div class="profile-page-heading">
-          <h1>My Profile</h1>
-          <p>Keep your contact and school information current for property owners.</p>
+        <div class="df-page-hero compact">
+          <div class="df-page-hero-heading">
+            <h1 class="df-page-hero-title">My Profile</h1>
+            <p class="df-page-hero-sub">Keep your contact and school information current for property owners.</p>
+          </div>
         </div>
 
         <div class="profile-layout">
@@ -704,6 +750,19 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="ownerProfileModal" onclick="if(event.target===this) closeOwnerProfile()">
+    <div class="modal-card owner-profile-modal" role="dialog" aria-modal="true" aria-labelledby="ownerProfileTitle">
+      <div class="modal-header-row">
+        <div>
+          <h3 id="ownerProfileTitle">Owner profile</h3>
+          <div class="modal-sub" id="ownerProfileSub">Details from this listing’s owner</div>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeOwnerProfile()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="ownerProfileBody"></div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="messageOwnerModal">
     <div class="modal-card">
       <div class="dash-header-row" style="margin-bottom: 1.25rem;">
@@ -720,32 +779,25 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/scc-walking.js"></script>
   <script>
-    // SCC is St. Cecilia's College, Poblacion Ward II, Minglanilla.
-    const SCC_LOCATION = { lat: 10.24467, lon: 123.79432 };
-    function dfDistanceToSccKm(lat, lon) {
-      if (lat == null || lon == null || lat === '' || lon === '') return null;
-      lat = Number(lat); lon = Number(lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-      const rad = value => value * Math.PI / 180;
-      const dLat = rad(SCC_LOCATION.lat - lat), dLon = rad(SCC_LOCATION.lon - lon);
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(SCC_LOCATION.lat)) * Math.sin(dLon / 2) ** 2;
-      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-    function dfSccDistanceLabel(lat, lon) {
-      const distance = dfDistanceToSccKm(lat, lon);
-      if (distance == null) return '';
-      const value = distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`;
-      return `Approx. ${value} from SCC`;
+    // Fixed campus destination — walking distance/time come from OSRM foot routing via Flask.
+    const SCC_LOCATION = (window.DfSccWalking && DfSccWalking.DEFAULT_SCC) || { lat: 10.244691, lon: 123.794411 };
+    function dfSccDistanceLabelFromProperty(p) {
+      if (!p || p.walkDistanceM == null) return '';
+      const distance = DfSccWalking.distanceLabel(p.walkDistanceM);
+      const duration = DfSccWalking.durationLabel(p.walkDurationS);
+      return duration ? `${distance} · ${duration}` : distance;
     }
 
-    // ── Property map shows both the dorm and the fixed SCC campus pin ──
+    // ── Property map shows dorm + SCC + actual walking route when available ──
     const _dfDetailMaps = {};
     function dfShowPropertyMap(containerId, lat, lon, name) {
       const el = document.getElementById(containerId);
       if (!el || typeof L === 'undefined') return;
       lat = parseFloat(lat); lon = parseFloat(lon);
       if (!isFinite(lat) || !isFinite(lon)) { lat = 10.2480; lon = 123.7850; }
+      const school = (DfSccWalking.state && DfSccWalking.state.school) || SCC_LOCATION;
 
       let m = _dfDetailMaps[containerId];
       if (!m) {
@@ -760,25 +812,26 @@
         const sccIcon = L.divIcon({ className: 'df-campus-marker',
           html: '<div class="df-campus-pin"><i class="fa-solid fa-graduation-cap"></i></div>',
           iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -30] });
-        const campusMarker = L.marker([SCC_LOCATION.lat, SCC_LOCATION.lon], {
+        const campusMarker = L.marker([school.lat, school.lon], {
           icon: sccIcon, title: 'St. Cecilia’s College (SCC)', alt: 'St. Cecilia’s College campus'
         }).addTo(map);
         campusMarker.setZIndexOffset(1000);
         campusMarker.bindTooltip('SCC', {
           permanent: true, direction: 'right', offset: [8, -18], className: 'df-scc-name-tooltip'
         });
-        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${SCC_LOCATION.lat},${SCC_LOCATION.lon}`;
-        campusMarker.bindPopup(`<strong>St. Cecilia’s College (SCC)</strong><br>Poblacion Ward II, Minglanilla<br><a href="${directionsUrl}" target="_blank" rel="noopener">Get directions to SCC</a>`);
+        campusMarker.bindPopup(`<strong>St. Cecilia’s College (SCC)</strong><br>${DfSccWalking.esc(school.address || 'Minglanilla, Cebu')}`);
         map.on('click', () => map.scrollWheelZoom.enable());
-        // The map lives in a hidden tab until a property is opened, so resize it when it appears
         if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(el);
-        m = _dfDetailMaps[containerId] = { map, marker, campusMarker };
+        m = _dfDetailMaps[containerId] = { map, marker, campusMarker, routeLayer: null };
       }
       m.marker.setLatLng([lat, lon]);
       m.marker.unbindTooltip();
       if (name) m.marker.bindTooltip(name, { direction: 'top', offset: [0, -30] });
-      m.map.fitBounds([[lat, lon], [SCC_LOCATION.lat, SCC_LOCATION.lon]], { padding: [28, 28], maxZoom: 15 });
+      m.campusMarker.setLatLng([school.lat, school.lon]);
+      if (m.routeLayer) { m.map.removeLayer(m.routeLayer); m.routeLayer = null; }
+      m.map.fitBounds([[lat, lon], [school.lat, school.lon]], { padding: [28, 28], maxZoom: 15 });
       setTimeout(() => m.map.invalidateSize(), 80);
+      return m;
     }
     let studentBookings = [];
     let bookingFilter = 'all';
@@ -1208,6 +1261,10 @@
 
     function refreshCompareUI() {
       document.getElementById('badge-compare').textContent = compareIds.length;
+      const comparePill = document.getElementById('compareCountPill');
+      if (comparePill) {
+        comparePill.innerHTML = `<i class="fa-solid fa-code-compare"></i> ${compareIds.length} of ${COMPARE_MAX} selected`;
+      }
       refreshCompareButtons();
       renderCompareTray();
       if (currentTabId === 'compare') renderCompareTab();
@@ -1759,16 +1816,26 @@
       setInterval(() => { if (!document.hidden) fetchStudentBookings(); }, 30000);
     })();
 
+    function openSccRouteForProperty(propertyId) {
+      const p = allDatabaseProperties.find(x => Number(x.id) === Number(propertyId));
+      return DfSccWalking.openRouteModal(p || { id: propertyId });
+    }
+
     async function fetchAllProperties() {
       try {
         const response = await fetch('/api/properties');
         const data = await response.json();
         if (response.ok && data.success) {
           allDatabaseProperties = data.properties;
+          if (data.school) DfSccWalking.state.school = data.school;
+          DfSccWalking.state.orsConfigured = !!data.orsConfigured;
           compareIds = compareIds.filter(id => allDatabaseProperties.some(p => Number(p.id) === id));
           saveCompare();
           renderStudentDorms(allDatabaseProperties);
           refreshCompareUI();
+          DfSccWalking.hydrateProperties(allDatabaseProperties, {
+            onUpdate: () => filterDorms()
+          });
 
           // ── Deep-link: browser.html redirects students here with ?property=ID ──
           // Open that listing automatically so the experience is seamless.
@@ -1866,13 +1933,16 @@
               </div>
               <span class="dorm-type-chip">${p.type || 'Dormitory'}</span>
               <div class="dorm-location"><i class="fa-solid fa-location-dot"></i> ${_dfLocationLabel(p)}</div>
-              ${dfSccDistanceLabel(p.lat, p.lon) ? `<div class="scc-distance"><i class="fa-solid fa-graduation-cap"></i> ${dfSccDistanceLabel(p.lat, p.lon)}</div>` : ''}
+              ${DfSccWalking.cardWalkHtml(p)}
               <div class="dorm-footer-info">
                 <div>
                   <div class="dorm-price">${p.rent}<span>/mo</span></div>
                   ${dfAmenityFees(p) > 0 ? `<div class="dorm-total">${dfPeso(dfTotalMonthly(p))} total with amenities</div>` : ''}
                 </div>
-                <button class="btn-view-dorm" onclick="event.stopPropagation(); openStudentDormDetail(${allDatabaseProperties.indexOf(p)})">View Details</button>
+                <div class="dorm-card-actions">
+                  <button class="btn-view-route" onclick="event.stopPropagation(); openSccRouteForProperty(${p.id})"><i class="fa-solid fa-person-walking"></i> View Route</button>
+                  <button class="btn-view-dorm" onclick="event.stopPropagation(); openStudentDormDetail(${allDatabaseProperties.indexOf(p)})">View Details</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1901,18 +1971,32 @@
       document.getElementById('sdPropPrice').innerHTML = dfPriceHeader(p);
       document.getElementById('sdPriceBreakdown').innerHTML = dfPriceBreakdown(p);
 
-      // Location map: pin this property (was the same fixed map for every dorm)
+      // Location map + actual walking route to fixed SCC destination
       const mapLat = parseFloat(p.lat) || 10.2480;
       const mapLon = parseFloat(p.lon) || 123.7850;
-      dfShowPropertyMap('sdMap', mapLat, mapLon, p.name);
-      document.getElementById('sdCampusDistance').textContent = dfSccDistanceLabel(p.lat, p.lon) || 'SCC campus pin';
+      const mapApi = dfShowPropertyMap('sdMap', mapLat, mapLon, p.name);
+      document.getElementById('sdRoutePropertyName').textContent = p.name || '—';
+      document.getElementById('sdRouteDistance').textContent = p.walkDistanceM != null ? DfSccWalking.formatDistance(p.walkDistanceM) : 'Calculating…';
+      document.getElementById('sdRouteDuration').textContent = p.walkDurationS != null ? DfSccWalking.formatDuration(p.walkDurationS) : 'Calculating…';
+      document.getElementById('sdCampusDistance').textContent = dfSccDistanceLabelFromProperty(p) || 'Loading walking route…';
       document.getElementById('sdMapLink').href = `https://www.openstreetmap.org/?mlat=${mapLat}&mlon=${mapLon}#map=17/${mapLat}/${mapLon}`;
+      DfSccWalking.paintRouteOnDetailMap(mapApi, p, { statusEl: document.getElementById('sdCampusDistance') }).then((route) => {
+        if (!route || activeSelectedProperty !== p) return;
+        document.getElementById('sdRouteDistance').textContent = DfSccWalking.formatDistance(route.distanceM) || '—';
+        document.getElementById('sdRouteDuration').textContent = DfSccWalking.formatDuration(route.durationS) || '—';
+        filterDorms();
+      });
 
       const ownerName = p.owner_name || (p.owner_email ? p.owner_email.split('@')[0] : 'Property Owner');
-      const ownerEmail = p.owner_email || 'owner@dormfinder.com';
+      const ownerEmail = p.owner_email || '';
 
       document.getElementById('sdOwnerName').textContent = ownerName;
-      document.getElementById('sdOwnerEmail').textContent = ownerEmail;
+      document.getElementById('sdOwnerEmail').textContent = ownerEmail || 'Not provided';
+      const ownerCard = document.getElementById('sdOwnerCard');
+      if (ownerCard) {
+        ownerCard.dataset.ownerEmail = ownerEmail;
+        ownerCard.disabled = !ownerEmail;
+      }
 
       const nameParts = ownerName.trim().split(' ');
       let initials = nameParts.length > 1 ? (nameParts[0][0] + nameParts[1][0]).toUpperCase() : nameParts[0].slice(0, 2).toUpperCase();
@@ -2576,6 +2660,83 @@
       document.getElementById('reportModal').classList.remove('open');
     }
 
+    function closeOwnerProfile() {
+      document.getElementById('ownerProfileModal')?.classList.remove('open');
+    }
+
+    function ownerProfileOrNA(v) {
+      const s = String(v == null ? '' : v).trim();
+      return s || 'Not provided';
+    }
+
+    async function openOwnerProfile(emailOverride) {
+      const email = (emailOverride
+        || document.getElementById('sdOwnerCard')?.dataset?.ownerEmail
+        || activeSelectedProperty?.owner_email
+        || '').trim().toLowerCase();
+      if (!email) {
+        if (typeof dfToast === 'function') dfToast('Owner profile is not available for this listing.', 'error');
+        else alert('Owner profile is not available for this listing.');
+        return;
+      }
+      const modal = document.getElementById('ownerProfileModal');
+      const body = document.getElementById('ownerProfileBody');
+      body.innerHTML = '<div class="empty-inline" style="padding:1.5rem 0">Loading owner profile…</div>';
+      modal.classList.add('open');
+      try {
+        const res = await fetch('/api/owners/profile?email=' + encodeURIComponent(email));
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          body.innerHTML = `<div class="empty-inline" style="padding:1.5rem 0">${escHtml(data.message || 'Could not load owner profile.')}</div>`;
+          return;
+        }
+        const o = data.owner || {};
+        const name = o.name || 'Property Owner';
+        const initials = (typeof initialsOf === 'function' ? initialsOf(name) : name.slice(0, 2).toUpperCase());
+        const mail = o.email || email;
+        const business = String(o.businessName || '').trim();
+        const ownerType = String(o.ownerType || '').trim();
+        const phone = String(o.phone || '').trim();
+        const address = String(o.address || '').trim();
+        const bio = String(o.bio || '').trim();
+        const sinceRaw = o.memberSince;
+        const since = sinceRaw && typeof fmtDate === 'function' ? fmtDate(sinceRaw) : String(sinceRaw || '').trim();
+        const listingCount = Number(o.listingCount ?? 0);
+        document.getElementById('ownerProfileTitle').textContent = 'Owner profile';
+        document.getElementById('ownerProfileSub').textContent = business || 'Details from this listing’s owner';
+        const facts = [];
+        if (ownerType) facts.push(['Owner type', ownerType]);
+        if (phone) facts.push(['Phone', phone]);
+        if (address) facts.push(['Address', address]);
+        if (bio) facts.push(['About', bio]);
+        if (since) facts.push(['Member since', since]);
+        const factsHtml = facts.length
+          ? `<div class="owner-profile-facts">${facts.map(([label, value]) =>
+              `<div class="owner-profile-fact"><span>${escHtml(label)}</span><strong>${escHtml(value)}</strong></div>`
+            ).join('')}</div>`
+          : `<p class="owner-profile-empty">This owner hasn’t added extra profile details yet.</p>`;
+        body.innerHTML = `
+          <div class="owner-profile-head">
+            <div class="owner-profile-avatar" aria-hidden="true">${escHtml(initials)}</div>
+            <div style="min-width:0;">
+              <div class="owner-profile-name">${escHtml(name)}</div>
+              <div class="owner-profile-email">${escHtml(mail)}</div>
+            </div>
+          </div>
+          <div class="owner-profile-meta">
+            <span class="owner-profile-chip"><i class="fa-solid fa-house" aria-hidden="true"></i> ${escHtml(String(listingCount))} active listing${listingCount === 1 ? '' : 's'}</span>
+            ${business ? `<span class="owner-profile-chip"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> ${escHtml(business)}</span>` : ''}
+          </div>
+          ${factsHtml}
+          <div class="owner-profile-actions">
+            <a class="op-btn op-btn-secondary" href="mailto:${escHtml(mail)}"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</a>
+            <button type="button" class="op-btn op-btn-primary" onclick="closeOwnerProfile(); openMessageModal()"><i class="fa-solid fa-message" aria-hidden="true"></i> Message</button>
+          </div>`;
+      } catch (err) {
+        body.innerHTML = '<div class="empty-inline" style="padding:1.5rem 0">Could not connect to the server.</div>';
+      }
+    }
+
     function reportActiveOwner() {
       if (!activeSelectedProperty) { alert('Please select a property first.'); return; }
       openReportModal(activeSelectedProperty.id);
@@ -2706,13 +2867,22 @@
       document.getElementById('stat-messages-count').textContent = threads.length;
       document.getElementById('badge-messages').textContent = threads.length;
 
+      const q = (document.getElementById('convSearch')?.value || '').trim().toLowerCase();
+      const visible = q
+        ? threads.filter(t => `${t.partnerName} ${t.propertyName} ${t.lastMessage}`.toLowerCase().includes(q))
+        : threads;
+
       if (threads.length === 0) {
         container.innerHTML = `<div style="padding: 1.5rem; color: #64748b; text-align: center; font-size: 0.85rem;">No conversations yet.</div>`;
         return;
       }
+      if (visible.length === 0) {
+        container.innerHTML = `<div style="padding: 1.5rem; color: #64748b; text-align: center; font-size: 0.85rem;">No conversations match your search.</div>`;
+        return;
+      }
 
       let html = '';
-      threads.forEach(t => {
+      visible.forEach(t => {
         const isSelected = activeChatPartnerEmail === t.partnerEmail && activeChatPropertyId === t.propertyId;
         html += `
           <div onclick="selectConversation('${t.partnerEmail}', '${t.partnerName}', ${t.propertyId}, '${t.propertyName}')" style="padding: 1rem 1.25rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; background: ${isSelected ? '#f1f5f9' : '#ffffff'};">
@@ -2875,6 +3045,7 @@
       const query = document.getElementById('dormSearchInput').value.toLowerCase().trim();
       const typeFilter = document.getElementById('dormTypeSelect').value.toLowerCase();
       const priceFilter = document.getElementById('dormPriceSelect').value;
+      const walkFilter = document.getElementById('browseWalkFilter') ? document.getElementById('browseWalkFilter').value : '';
       const sortSelect = document.getElementById('browseSortSelect');
       const sortVal = sortSelect ? sortSelect.value : 'default';
 
@@ -2914,16 +3085,34 @@
             addrClean.includes(activeBarangay.toLowerCase());          // address fallback
         }
 
-        return matchesSearch && matchesType && matchesPrice && matchesAmenities && matchesBarangay;
+        let matchesWalk = true;
+        if (walkFilter) {
+          const maxM = Number(walkFilter);
+          matchesWalk = p.walkDistanceM != null && Number(p.walkDistanceM) <= maxM;
+        }
+
+        return matchesSearch && matchesType && matchesPrice && matchesAmenities && matchesBarangay && matchesWalk;
       });
 
-      // Sort
+      // Sort — nearest/farthest use actual ORS walking distance when available
       if (sortVal === 'price-asc') {
         filtered.sort((a, b) => parseInt(a.rawRent || 0) - parseInt(b.rawRent || 0));
       } else if (sortVal === 'price-desc') {
         filtered.sort((a, b) => parseInt(b.rawRent || 0) - parseInt(a.rawRent || 0));
       } else if (sortVal === 'name-asc') {
         filtered.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sortVal === 'nearest-scc') {
+        filtered.sort((a, b) => {
+          const da = a.walkDistanceM == null ? Number.POSITIVE_INFINITY : Number(a.walkDistanceM);
+          const db = b.walkDistanceM == null ? Number.POSITIVE_INFINITY : Number(b.walkDistanceM);
+          return da - db;
+        });
+      } else if (sortVal === 'farthest-scc') {
+        filtered.sort((a, b) => {
+          const da = a.walkDistanceM == null ? -1 : Number(a.walkDistanceM);
+          const db = b.walkDistanceM == null ? -1 : Number(b.walkDistanceM);
+          return db - da;
+        });
       }
 
       renderStudentDorms(filtered);
@@ -2944,13 +3133,19 @@
       if (activeBarangay) {
         tags.push({ label: activeBarangay, clear: () => { setBarangay(''); } });
       }
+      const walkFilterEl = document.getElementById('browseWalkFilter');
+      const walkFilter = walkFilterEl ? walkFilterEl.value : '';
+      if (walkFilter) {
+        const walkLabels = { '500': 'Under 500 m walk', '1000': 'Under 1 km walk', '2000': 'Under 2 km walk', '3000': 'Under 3 km walk' };
+        tags.push({ label: walkLabels[walkFilter] || walkFilter, clear: () => { walkFilterEl.value = ''; filterDorms(); } });
+      }
 
       container.innerHTML = tags.map((t, i) =>
         `<span class="browse-active-tag">${t.label}<button onclick="(${t.clear.toString()})()" title="Remove filter"><i class="fa-solid fa-xmark"></i></button></span>`
       ).join('');
 
       // Show/hide reset button
-      const hasFilters = amenities.length > 0 || query || typeFilter || priceFilter || activeBarangay;
+      const hasFilters = amenities.length > 0 || query || typeFilter || priceFilter || activeBarangay || !!walkFilter;
       const resetBtn = document.getElementById('browseResetBtn');
       if (resetBtn) resetBtn.style.display = hasFilters ? 'inline-flex' : 'none';
     }
@@ -2964,6 +3159,10 @@
       document.getElementById('dormSearchInput').value = '';
       document.getElementById('dormTypeSelect').value = '';
       document.getElementById('dormPriceSelect').value = '';
+      const walkFilterEl = document.getElementById('browseWalkFilter');
+      if (walkFilterEl) walkFilterEl.value = '';
+      const sortEl = document.getElementById('browseSortSelect');
+      if (sortEl) sortEl.value = 'default';
       // Reset location dropdown
       setBarangay('');
       // Reset amenity chips
@@ -3101,8 +3300,27 @@
         container.innerHTML = `<div class="empty-state-card" style="grid-column: auto;"><h3>No dorms found</h3><p>Try a different search or save a dorm first.</p></div>`;
         return;
       }
+      const q = (document.getElementById('savedSearch')?.value || '').trim().toLowerCase();
+      const sort = document.getElementById('savedSort')?.value || 'name';
+      const parseRent = (rent) => {
+        const n = Number(String(rent || '').replace(/[^\d.]/g, ''));
+        return Number.isFinite(n) ? n : 0;
+      };
+      let list = savedDormsList.slice();
+      if (q) {
+        list = list.filter(d => `${d.name || ''} ${d.address || ''} ${d.rent || ''}`.toLowerCase().includes(q));
+      }
+      list.sort((a, b) => {
+        if (sort === 'price-asc') return parseRent(a.rent) - parseRent(b.rent);
+        if (sort === 'price-desc') return parseRent(b.rent) - parseRent(a.rent);
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-state-card" style="grid-column: auto;"><h3>No dorms found</h3><p>Try a different search.</p></div>`;
+        return;
+      }
       let gridHtml = '<div class="dorms-grid">';
-      savedDormsList.forEach(d => {
+      list.forEach(d => {
         const imgSrc = d.image || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&q=80';
         const idx = allDatabaseProperties.findIndex(p => Number(p.id) === Number(d.id));
         gridHtml += `

@@ -10,8 +10,11 @@ import webbrowser
 import json
 import uuid
 import re
+import smtplib
+import logging
 import urllib.request
 import urllib.parse
+from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
@@ -22,11 +25,13 @@ CORS(app)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HTML_DIR = os.path.join(BASE_DIR, 'html')
 DATABASE_DIR = os.path.join(BASE_DIR, 'database')
+BACKUP_DIR = os.path.join(DATABASE_DIR, 'backups')
 os.makedirs(DATABASE_DIR, exist_ok=True)
+os.makedirs(BACKUP_DIR, exist_ok=True)
 DB_NAME = os.path.join(DATABASE_DIR, 'dormfinder.db')
 HTML_PAGES = {
     'admin-dashboard', 'browser', 'index', 'owner-dashboard',
-    'signin', 'signup', 'student-dashboard'
+    'signin', 'signup', 'student-dashboard', 'forgot-password', 'reset-password'
 }
 
 # ── Admin account (stored in the users table, password is hashed) ──
@@ -34,10 +39,46 @@ ADMIN_EMAIL = 'admin@gmail.com'          # sign in with Admin@gmail.com (emails 
 ADMIN_PASSWORD = 'admin123'
 ADMIN_NAME = 'Admin'
 
-# Used to sign the admin login token. Set DORMFINDER_SECRET in your environment for real use.
-TOKEN_SECRET = os.environ.get('DORMFINDER_SECRET', 'dormfinder-dev-secret-change-me')
-token_serializer = URLSafeTimedSerializer(TOKEN_SECRET)
+DEFAULT_TOKEN_SECRET = 'dormfinder-dev-secret-change-me'
 TOKEN_MAX_AGE = 60 * 60 * 12  # 12 hours
+PASSWORD_RESET_MAX_AGE = 60 * 60  # 1 hour
+
+
+def _load_env_file():
+    """Tiny .env reader so we do not need python-dotenv. Real environment variables win."""
+    # Keep local secrets beside the database files; retain root fallbacks for older setups.
+    candidates = (
+        os.path.join(DATABASE_DIR, '.env'), os.path.join(DATABASE_DIR, 'env'),
+        os.path.join(BASE_DIR, '.env'), os.path.join(BASE_DIR, 'env'))
+    path = next((p for p in candidates if os.path.isfile(p)), None)
+    if not path:
+        return
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_env_file()
+
+APP_ENV = (os.environ.get('DORMFINDER_ENV') or os.environ.get('FLASK_ENV') or 'development').strip().lower()
+TOKEN_SECRET = os.environ.get('DORMFINDER_SECRET', DEFAULT_TOKEN_SECRET).strip() or DEFAULT_TOKEN_SECRET
+if APP_ENV in ('production', 'prod') and TOKEN_SECRET == DEFAULT_TOKEN_SECRET:
+    raise RuntimeError(
+        'DORMFINDER_SECRET must be set to a strong unique value when DORMFINDER_ENV=production.'
+    )
+token_serializer = URLSafeTimedSerializer(TOKEN_SECRET)
+
+SMTP_HOST = os.environ.get('DORMFINDER_SMTP_HOST', '').strip()
+SMTP_PORT = int(os.environ.get('DORMFINDER_SMTP_PORT', '587') or 587)
+SMTP_USER = os.environ.get('DORMFINDER_SMTP_USER', '').strip()
+SMTP_PASS = os.environ.get('DORMFINDER_SMTP_PASS', '').strip()
+SMTP_FROM = os.environ.get('DORMFINDER_SMTP_FROM', SMTP_USER or 'noreply@dormfinder.local').strip()
+SMTP_USE_TLS = os.environ.get('DORMFINDER_SMTP_TLS', '1').strip().lower() in ('1', 'true', 'yes')
+EMAIL_ENABLED = bool(SMTP_HOST and SMTP_FROM)
 
 @app.before_request
 def block_private_files():
@@ -99,34 +140,93 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LEGACY_UPLOAD_DIR = os.path.join(BASE_DIR, 'private_uploads')   # still blocked from the web in apy.py
 
 
-def _load_env_file():
-    """Tiny .env reader so we do not need python-dotenv. Real environment variables win."""
-    # Keep local secrets beside the database files; retain root fallbacks for older setups.
-    candidates = (
-        os.path.join(DATABASE_DIR, '.env'), os.path.join(DATABASE_DIR, 'env'),
-        os.path.join(BASE_DIR, '.env'), os.path.join(BASE_DIR, 'env'))
-    path = next((p for p in candidates if os.path.isfile(p)), None)
-    if not path:
-        return
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith('#') or '=' not in line:
-                continue
-            key, value = line.split('=', 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-
-
-_load_env_file()
-
 GCASH_ACCOUNT_NAME = os.environ.get('DORMFINDER_GCASH_NAME', '').strip()
 GCASH_MOBILE_NUMBER = os.environ.get('DORMFINDER_GCASH_NUMBER', '').strip()
 GCASH_QR_URL = os.environ.get('DORMFINDER_GCASH_QR_URL', '').strip()
 PAYMONGO_SECRET_KEY = os.environ.get('DORMFINDER_PAYMONGO_SECRET_KEY', '').strip()
 PUBLIC_APP_URL = os.environ.get('DORMFINDER_PUBLIC_URL', 'http://127.0.0.1:5000').strip().rstrip('/')
+ORS_API_KEY = os.environ.get('ORS_API_KEY', '').strip()
+
+
+def email_configured():
+    return EMAIL_ENABLED
+
+
+def send_app_email(to_email, subject, text_body):
+    """Send a plain-text email when SMTP is configured. Never raises to callers."""
+    to_email = (to_email or '').strip().lower()
+    if not to_email or '@' not in to_email:
+        return False
+    if not EMAIL_ENABLED:
+        logging.info('Email skipped (SMTP not configured): to=%s subject=%s', to_email, subject)
+        return False
+    try:
+        msg = EmailMessage()
+        msg['Subject'] = subject
+        msg['From'] = SMTP_FROM
+        msg['To'] = to_email
+        msg.set_content(text_body)
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
+            if SMTP_USE_TLS:
+                server.starttls()
+            if SMTP_USER:
+                server.login(SMTP_USER, SMTP_PASS)
+            server.send_message(msg)
+        return True
+    except Exception as exc:
+        logging.warning('Email send failed to %s: %s', to_email, exc)
+        return False
+
+
+def notify_user(to_email, subject, text_body):
+    return send_app_email(to_email, subject, text_body)
+
+
+def backup_database(label='manual'):
+    """Copy the SQLite database into database/backups/. Returns the backup path."""
+    if not os.path.isfile(DB_NAME):
+        raise FileNotFoundError('Database file not found.')
+    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+    safe_label = re.sub(r'[^a-zA-Z0-9_-]+', '-', (label or 'manual')).strip('-')[:40] or 'manual'
+    dest = os.path.join(BACKUP_DIR, f'dormfinder-{stamp}-{safe_label}.db')
+    src = sqlite3.connect(DB_NAME)
+    try:
+        dst = sqlite3.connect(dest)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+    return dest
+
+
+# Verified St. Cecilia's College (Minglanilla) — OSM / Mapcarta / place listings converge here.
+# Sources: Mapcarta OSM way 363758376 (~10.24467, 123.79432); place listings 10.244691, 123.794411.
+SCC_LANDMARK_KEY = 'scc'
+SCC_NAME = "St. Cecilia's College"
+SCC_ADDRESS = 'Natalio B. Bacalso South National Highway, Minglanilla, Cebu, Philippines'
+SCC_LAT = 10.244691
+SCC_LON = 123.794411
+
+
+def _paymongo_key_is_placeholder(key):
+    value = (key or '').strip().lower()
+    return (not value) or ('your_secret_key' in value) or value in {
+        'sk_test_your_secret_key', 'sk_live_your_secret_key'
+    }
+
+
+# Local/dev checkout when no real PayMongo secret is configured.
+PAYMONGO_MOCK = (
+    os.environ.get('DORMFINDER_PAYMONGO_MOCK', '').strip().lower() in ('1', 'true', 'yes')
+    or _paymongo_key_is_placeholder(PAYMONGO_SECRET_KEY)
+)
+PAYMONGO_READY = (not _paymongo_key_is_placeholder(PAYMONGO_SECRET_KEY)) or PAYMONGO_MOCK
+
 
 def paymongo_request(method, path, payload=None, api_version='v2'):
-    if not PAYMONGO_SECRET_KEY:
+    if _paymongo_key_is_placeholder(PAYMONGO_SECRET_KEY):
         raise RuntimeError('PayMongo is not configured. Add DORMFINDER_PAYMONGO_SECRET_KEY to database/.env.')
     body = json.dumps(payload).encode('utf-8') if payload is not None else None
     authorization = base64.b64encode((PAYMONGO_SECRET_KEY + ':').encode('utf-8')).decode('ascii')
@@ -187,6 +287,224 @@ def property_room_rent_total(conn, property_id):
 def billing_month_now():
     manila = timezone(timedelta(hours=8))
     return datetime.now(manila).strftime('%Y-%m')
+
+
+def _valid_lat_lon(lat, lon):
+    try:
+        lat_f, lon_f = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= lat_f <= 90 and -180 <= lon_f <= 180):
+        return None
+    if abs(lat_f) < 1e-9 and abs(lon_f) < 1e-9:
+        return None
+    return lat_f, lon_f
+
+
+def _coords_match(lat_a, lon_a, lat_b, lon_b, tol=1e-5):
+    a = _valid_lat_lon(lat_a, lon_a)
+    b = _valid_lat_lon(lat_b, lon_b)
+    if not a or not b:
+        return False
+    return abs(a[0] - b[0]) <= tol and abs(a[1] - b[1]) <= tol
+
+
+def ensure_scc_landmark(conn):
+    """Keep the fixed SCC destination row in SQLite for the whole app."""
+    conn.execute('''CREATE TABLE IF NOT EXISTS app_landmarks (
+        key TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        address TEXT NOT NULL,
+        lat REAL NOT NULL,
+        lon REAL NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )''')
+    conn.execute('''CREATE TABLE IF NOT EXISTS scc_walking_routes (
+        property_id INTEGER PRIMARY KEY,
+        property_lat REAL NOT NULL,
+        property_lon REAL NOT NULL,
+        school_lat REAL NOT NULL,
+        school_lon REAL NOT NULL,
+        distance_m REAL NOT NULL,
+        duration_s REAL NOT NULL,
+        geometry_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(property_id) REFERENCES properties(id)
+    )''')
+    conn.execute(
+        '''INSERT INTO app_landmarks(key, name, address, lat, lon, updated_at)
+           VALUES(?,?,?,?,?,datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET
+             name=excluded.name, address=excluded.address,
+             lat=excluded.lat, lon=excluded.lon, updated_at=datetime('now')''',
+        (SCC_LANDMARK_KEY, SCC_NAME, SCC_ADDRESS, SCC_LAT, SCC_LON))
+
+
+def get_scc_landmark(conn=None):
+    own = conn is None
+    if own:
+        conn = sqlite3.connect(DB_NAME)
+        conn.row_factory = sqlite3.Row
+    try:
+        ensure_scc_landmark(conn)
+        row = conn.execute('SELECT key,name,address,lat,lon FROM app_landmarks WHERE key=?',
+                           (SCC_LANDMARK_KEY,)).fetchone()
+        if not row:
+            return {'key': SCC_LANDMARK_KEY, 'name': SCC_NAME, 'address': SCC_ADDRESS,
+                    'lat': SCC_LAT, 'lon': SCC_LON}
+        return {'key': row['key'], 'name': row['name'], 'address': row['address'],
+                'lat': float(row['lat']), 'lon': float(row['lon'])}
+    finally:
+        if own:
+            conn.close()
+
+
+def invalidate_scc_walking_route(conn, property_id):
+    conn.execute('DELETE FROM scc_walking_routes WHERE property_id=?', (int(property_id),))
+
+
+def _foot_walking_route(origin_lon, origin_lat, dest_lon, dest_lat):
+    """Actual pedestrian route via public OSRM (no API key). Returns distance_m, duration_s, geometry."""
+    # Coordinate order for OSRM is lon,lat — same as GeoJSON.
+    path = (
+        f'{float(origin_lon):.6f},{float(origin_lat):.6f};'
+        f'{float(dest_lon):.6f},{float(dest_lat):.6f}'
+    )
+    url = (
+        'https://router.project-osrm.org/route/v1/foot/'
+        + path
+        + '?overview=full&geometries=geojson&steps=false'
+    )
+    req = urllib.request.Request(
+        url,
+        headers={'Accept': 'application/json', 'User-Agent': 'DormFinder/1.0 (SCC walking routes)'},
+        method='GET',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as response:
+            data = json.loads(response.read().decode('utf-8'))
+    except urllib.error.HTTPError as exc:
+        raw = ''
+        try:
+            raw = exc.read().decode('utf-8', 'replace')
+            detail = json.loads(raw)
+            message = detail.get('message') or raw[:240]
+        except (ValueError, UnicodeDecodeError, AttributeError):
+            message = raw[:240] if raw else ''
+        if exc.code == 429:
+            raise RuntimeError('Walking route service rate limit reached. Try again shortly.') from exc
+        raise RuntimeError(message or f'Walking route request failed ({exc.code}).') from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError('Could not reach the walking route service. Check the server internet connection.') from exc
+
+    if (data.get('code') or '').lower() not in ('ok',):
+        raise ValueError(
+            data.get('message')
+            or "No walking route was found between this dormitory and St. Cecilia's College."
+        )
+    routes = data.get('routes') or []
+    if not routes:
+        raise ValueError("No walking route was found between this dormitory and St. Cecilia's College.")
+    route = routes[0]
+    distance_m = route.get('distance')
+    duration_s = route.get('duration')
+    geometry = route.get('geometry')
+    if distance_m is None or duration_s is None or not geometry:
+        raise ValueError('Walking route service returned an incomplete route.')
+    return {
+        'distance_m': float(distance_m),
+        'duration_s': float(duration_s),
+        'geometry': geometry,
+    }
+
+
+def get_or_create_scc_walking_route(conn, property_id, include_geometry=True):
+    """Return cached SCC walking route, refreshing from OSRM when missing or coordinates changed."""
+    ensure_scc_landmark(conn)
+    prop = conn.execute(
+        'SELECT id, name, lat, lon FROM properties WHERE id=? AND deleted_at IS NULL',
+        (int(property_id),)
+    ).fetchone()
+    if not prop:
+        raise LookupError('Property not found.')
+    coords = _valid_lat_lon(prop['lat'], prop['lon'])
+    if not coords:
+        raise ValueError('This property does not have a valid map pin yet.')
+    prop_lat, prop_lon = coords
+    school = get_scc_landmark(conn)
+    school_coords = _valid_lat_lon(school['lat'], school['lon'])
+    if not school_coords:
+        raise RuntimeError("St. Cecilia's College coordinates are missing.")
+    school_lat, school_lon = school_coords
+
+    cached = conn.execute(
+        'SELECT * FROM scc_walking_routes WHERE property_id=?', (int(property_id),)
+    ).fetchone()
+    if (cached and _coords_match(cached['property_lat'], cached['property_lon'], prop_lat, prop_lon)
+            and _coords_match(cached['school_lat'], cached['school_lon'], school_lat, school_lon)):
+        result = {
+            'propertyId': int(property_id),
+            'propertyName': prop['name'],
+            'property': {'lat': prop_lat, 'lon': prop_lon},
+            'school': school,
+            'distanceM': float(cached['distance_m']),
+            'durationS': float(cached['duration_s']),
+            'cached': True,
+            'orsConfigured': True,
+            'routingProvider': 'osrm',
+        }
+        if include_geometry:
+            result['geometry'] = json.loads(cached['geometry_json'])
+        return result
+
+    route = _foot_walking_route(prop_lon, prop_lat, school_lon, school_lat)
+    geometry_json = json.dumps(route['geometry'])
+    conn.execute(
+        '''INSERT INTO scc_walking_routes(
+               property_id, property_lat, property_lon, school_lat, school_lon,
+               distance_m, duration_s, geometry_json, updated_at)
+           VALUES(?,?,?,?,?,?,?,?,datetime('now'))
+           ON CONFLICT(property_id) DO UPDATE SET
+             property_lat=excluded.property_lat, property_lon=excluded.property_lon,
+             school_lat=excluded.school_lat, school_lon=excluded.school_lon,
+             distance_m=excluded.distance_m, duration_s=excluded.duration_s,
+             geometry_json=excluded.geometry_json, updated_at=datetime('now')''',
+        (int(property_id), prop_lat, prop_lon, school_lat, school_lon,
+         route['distance_m'], route['duration_s'], geometry_json)
+    )
+    conn.commit()
+    result = {
+        'propertyId': int(property_id),
+        'propertyName': prop['name'],
+        'property': {'lat': prop_lat, 'lon': prop_lon},
+        'school': school,
+        'distanceM': route['distance_m'],
+        'durationS': route['duration_s'],
+        'cached': False,
+        'orsConfigured': True,
+        'routingProvider': 'osrm',
+    }
+    if include_geometry:
+        result['geometry'] = route['geometry']
+    return result
+
+
+def attach_cached_walk_summaries(conn, props):
+    """Attach cached walking summaries to property dicts without calling the router."""
+    ensure_scc_landmark(conn)
+    rows = conn.execute(
+        'SELECT property_id, property_lat, property_lon, distance_m, duration_s FROM scc_walking_routes'
+    ).fetchall()
+    by_id = {int(r['property_id']): r for r in rows}
+    for prop in props:
+        cached = by_id.get(int(prop['id']))
+        if cached and _coords_match(cached['property_lat'], cached['property_lon'], prop.get('lat'), prop.get('lon')):
+            prop['walkDistanceM'] = float(cached['distance_m'])
+            prop['walkDurationS'] = float(cached['duration_s'])
+        else:
+            prop['walkDistanceM'] = None
+            prop['walkDurationS'] = None
+    return props
 
 
 def ensure_monthly_cycles(conn, owner_email=None):
@@ -453,6 +771,9 @@ def register_extras(app, DB_NAME, admin_required):
         """Record a payment only after PayMongo returns a matching paid GCash payment."""
         if not row['paymongo_checkout_id'] or not row['paymongo_reference']:
             return False
+        # Local mock checkouts are confirmed only by the mock complete route.
+        if str(row['paymongo_checkout_id']).startswith('mock_cs_'):
+            return row['status'] == 'paid'
         result, version = paymongo_checkout_request(row)
         checkout = result.get('data') or {}
         attrs = checkout.get('attributes') or {}
@@ -504,8 +825,8 @@ def register_extras(app, DB_NAME, admin_required):
             return jsonify({'success': True, 'commissions': out, 'monthlyPayments': monthly, 'billingMonth': month,
                             'gcashAccount': {'accountName': account['gcash_account_name'] or '', 'mobileNumber': account['gcash_mobile'] or ''} if account else {'accountName':'','mobileNumber':''},
                             'documents': docs, 'rate': COMMISSION_RATE,
-                            'paymongoEnabled': bool(PAYMONGO_SECRET_KEY),
-                            'paymongoMode': 'test' if PAYMONGO_SECRET_KEY.startswith('sk_test_') else 'live',
+                            'paymongoEnabled': PAYMONGO_READY,
+                            'paymongoMode': 'test' if (PAYMONGO_MOCK or PAYMONGO_SECRET_KEY.startswith('sk_test_')) else 'live',
                             'gcash': {'accountName': GCASH_ACCOUNT_NAME, 'mobileNumber': GCASH_MOBILE_NUMBER, 'qrUrl': GCASH_QR_URL}})
         finally:
             conn.close()
@@ -547,8 +868,8 @@ def register_extras(app, DB_NAME, admin_required):
             result['gcashAccountName'] = account['gcash_account_name'] or '' if account else ''
             result['gcashMobileNumber'] = account['gcash_mobile'] or '' if account else ''
             result['billingMonth'] = month
-            result['paymongoEnabled'] = bool(PAYMONGO_SECRET_KEY)
-            result['paymongoMode'] = 'test' if PAYMONGO_SECRET_KEY.startswith('sk_test_') else 'live'
+            result['paymongoEnabled'] = PAYMONGO_READY
+            result['paymongoMode'] = 'test' if (PAYMONGO_MOCK or PAYMONGO_SECRET_KEY.startswith('sk_test_')) else 'live'
             return jsonify({'success': True, 'commission': result})
         finally: conn.close()
 
@@ -580,7 +901,7 @@ def register_extras(app, DB_NAME, admin_required):
     def owner_pay_monthly_commission(cycle_id):
         identity = token_identity('owner')
         if not identity: return jsonify({'success': False, 'message': 'Owner sign-in required.'}), 401
-        if not PAYMONGO_SECRET_KEY:
+        if not PAYMONGO_READY:
             return jsonify({'success': False, 'message': 'PayMongo is not configured. Add your secret test key to database/.env.'}), 503
         conn = db()
         try:
@@ -597,6 +918,8 @@ def register_extras(app, DB_NAME, admin_required):
                 return jsonify({'success': True, 'paid': True, 'message': 'This month is already paid.'})
             reference = row['paymongo_reference'] or ('DFCOM-' + uuid.uuid4().hex.upper())
             if row['paymongo_checkout_id'] and row['paymongo_checkout_url']:
+                if str(row['paymongo_checkout_id']).startswith('mock_cs_'):
+                    return jsonify({'success': True, 'paid': False, 'checkoutUrl': row['paymongo_checkout_url']})
                 try:
                     existing, api_version = paymongo_checkout_request(row)
                     if api_version != (row['paymongo_api_version'] or 'v2'):
@@ -627,6 +950,21 @@ def register_extras(app, DB_NAME, admin_required):
                 return jsonify({'success': False, 'message': 'GCash checkout accepts commission amounts from ₱1 to ₱100,000.'}), 400
             cancel_url = PUBLIC_APP_URL + '/owner-dashboard.html?paymongo=cancelled'
             success_url = PUBLIC_APP_URL + '/owner-dashboard.html?paymongo=verify&cycleId=' + str(cycle_id) + '&reference=' + urllib.parse.quote(reference)
+
+            # No real PayMongo secret yet — local mock checkout so the owner can still complete payment.
+            if PAYMONGO_MOCK:
+                checkout_id = 'mock_cs_' + uuid.uuid4().hex
+                checkout_url = (
+                    PUBLIC_APP_URL + '/mock-paymongo-checkout'
+                    + '?cycleId=' + str(cycle_id)
+                    + '&reference=' + urllib.parse.quote(reference)
+                )
+                conn.execute('''UPDATE monthly_commission_payments SET payment_method='gcash',
+                    paymongo_checkout_id=?,paymongo_checkout_url=?,paymongo_reference=?,paymongo_api_version='mock' WHERE id=? AND status!='paid' ''',
+                    (checkout_id, checkout_url, reference, cycle_id))
+                conn.commit()
+                return jsonify({'success': True, 'paid': False, 'checkoutUrl': checkout_url})
+
             payload = {'data': {'attributes': {
                 'line_items': [{'name': f"{row['property_name']} monthly listing commission ({row['billing_month']})",
                                 'amount': amount_centavos, 'currency': 'PHP', 'quantity': 1}],
@@ -671,6 +1009,78 @@ def register_extras(app, DB_NAME, admin_required):
                     WHERE property_id=? AND status!='paid' ''',
                     (reference, reference, payment_id or reference, row['amount'], payment_date, row['property_id']))
         conn.commit()
+
+    @app.route('/mock-paymongo-checkout', methods=['GET', 'POST'])
+    def mock_paymongo_checkout():
+        """Local stand-in for PayMongo hosted checkout when no real secret key is set."""
+        if not PAYMONGO_MOCK:
+            abort(404)
+        cycle_id = request.values.get('cycleId') or request.values.get('cycle_id') or ''
+        reference = (request.values.get('reference') or '').strip()
+        try:
+            cycle_id_int = int(cycle_id)
+        except (TypeError, ValueError):
+            return 'Missing commission checkout details.', 400
+        conn = db()
+        try:
+            row = conn.execute('SELECT * FROM monthly_commission_payments WHERE id=?', (cycle_id_int,)).fetchone()
+            if not row or not str(row['paymongo_checkout_id'] or '').startswith('mock_cs_'):
+                return 'Checkout not found.', 404
+            if reference and row['paymongo_reference'] and reference != row['paymongo_reference']:
+                return 'Checkout reference did not match.', 409
+            reference = row['paymongo_reference'] or reference
+            if request.method == 'POST':
+                action = (request.form.get('action') or 'pay').strip().lower()
+                if action == 'cancel':
+                    return redirect('/owner-dashboard.html?paymongo=cancelled')
+                if row['status'] != 'paid':
+                    _record_verified_paymongo_payment(
+                        conn, row, reference, {'id': 'mock_pay_' + uuid.uuid4().hex})
+                return redirect(
+                    '/owner-dashboard.html?paymongo=paid&cycleId=' + str(cycle_id_int)
+                    + '&reference=' + urllib.parse.quote(reference, safe=''))
+            amount = commission_number(row['amount'])
+            rent = commission_number(row['rent_amount'])
+            property_name = row['property_name']
+            billing_month = row['billing_month']
+            already_paid = row['status'] == 'paid'
+        finally:
+            conn.close()
+        peso = f'₱{amount:,.2f}'
+        rent_peso = f'₱{rent:,.2f}'
+        status_line = 'Already paid.' if already_paid else 'Test checkout · no real GCash charge.'
+        pay_button = (
+            '<button type="submit" name="action" value="pay" class="pay">Confirm GCash payment</button>'
+            if not already_paid else
+            '<a class="pay" href="/owner-dashboard.html?paymongo=paid">Back to dashboard</a>'
+        )
+        safe_name = str(property_name).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        return f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayMongo test checkout · GCash</title>
+<style>
+body{{margin:0;min-height:100vh;display:grid;place-items:center;font-family:Segoe UI,system-ui,sans-serif;background:#0f172a;color:#0f172a}}
+.card{{width:min(420px,92vw);background:#fff;border-radius:18px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.35)}}
+.brand{{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:8px}}
+h1{{margin:0 0 6px;font-size:22px}}
+.amount{{font-size:34px;font-weight:800;color:#0b3b8c;margin:18px 0 8px}}
+.meta,.note{{color:#475569;font-size:14px;line-height:1.45}}
+.note{{margin:16px 0 22px;padding:12px 14px;background:#eff6ff;border-radius:12px;color:#1e3a8a}}
+form{{display:flex;gap:10px;flex-wrap:wrap}}
+button,.pay{{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}}
+button.cancel{{background:#e2e8f0;color:#0f172a}}
+.pay{{background:#007dff;color:#fff}}
+</style></head><body><div class="card">
+<div class="brand">PayMongo · GCash test</div>
+<h1>{safe_name}</h1>
+<div class="meta">{billing_month} · 3% of {rent_peso} monthly room rent</div>
+<div class="amount">{peso}</div>
+<div class="note">{status_line} Reference {reference}.</div>
+<form method="post">
+<button type="submit" name="action" value="cancel" class="cancel">Cancel</button>
+{pay_button}
+</form>
+</div></body></html>'''
 
     def reconcile_paymongo_monthly_cycle(conn, row):
         """Refresh a pending checkout from PayMongo so returns and dashboard refreshes converge."""
@@ -1020,8 +1430,22 @@ def register_extras(app, DB_NAME, admin_required):
     def admin_reports():
         conn = db()
         try:
-            rows = conn.execute("SELECT * FROM reports ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, id DESC").fetchall()
-            return jsonify({'success': True, 'reports': [report_to_dict(r) for r in rows]})
+            rows = conn.execute('''
+                SELECT r.*,
+                       p.owner_email AS property_owner_email,
+                       COALESCE(ou.fullname, p.owner_email, '') AS property_owner_name
+                FROM reports r
+                LEFT JOIN properties p ON p.id = r.property_id
+                LEFT JOIN users ou ON lower(ou.email) = lower(p.owner_email)
+                ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END, r.id DESC
+            ''').fetchall()
+            out = []
+            for r in rows:
+                item = report_to_dict(r)
+                item['ownerEmail'] = (r['property_owner_email'] or '').strip().lower()
+                item['ownerName'] = (r['property_owner_name'] or '').strip() or 'Property Owner'
+                out.append(item)
+            return jsonify({'success': True, 'reports': out})
         finally:
             conn.close()
 
@@ -1264,6 +1688,9 @@ def init_db():
     )''')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_notif_reads_email ON notification_reads(user_email)')
 
+    # Fixed SCC destination + cached foot-walking routes to that campus.
+    ensure_scc_landmark(conn)
+
     # Seed / refresh the admin account in the database
     admin_hash = generate_password_hash(ADMIN_PASSWORD)
     cursor.execute('SELECT id FROM users WHERE email = ?', (ADMIN_EMAIL,))
@@ -1343,6 +1770,149 @@ def api_signin():
         return jsonify({'success': True, 'user': user})
     
     return jsonify({'success': False, 'message': 'Invalid email or password.'}), 401
+
+
+@app.route('/api/auth/forgot-password', methods=['POST'])
+def api_forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or '').strip().lower()
+    # Always return success to avoid account enumeration.
+    generic = {
+        'success': True,
+        'message': 'If that email is registered, a password reset link has been sent.',
+        'emailConfigured': email_configured()
+    }
+    if not email or '@' not in email:
+        return jsonify(generic)
+    conn = sqlite3.connect(DB_NAME)
+    row = conn.execute(
+        "SELECT fullname, email, role FROM users WHERE lower(email)=lower(?) AND COALESCE(active,1)=1 AND archived_at IS NULL",
+        (email,)
+    ).fetchone()
+    conn.close()
+    if not row:
+        return jsonify(generic)
+    token = token_serializer.dumps({'email': row[1], 'purpose': 'password-reset'})
+    reset_url = f'{PUBLIC_APP_URL}/reset-password.html?token={urllib.parse.quote(token)}'
+    sent = notify_user(
+        row[1],
+        'DormFinder — reset your password',
+        f'Hi {row[0] or "there"},\n\nUse this link to reset your DormFinder password (expires in 1 hour):\n{reset_url}\n\n'
+        f'If you did not request this, you can ignore this email.\n\n— DormFinder'
+    )
+    # Local/dev convenience: include the link when SMTP is not configured.
+    if not email_configured():
+        generic['devResetUrl'] = reset_url
+        generic['message'] = 'SMTP is not configured. Use the reset link shown for local testing.'
+    elif not sent:
+        generic['message'] = 'Could not send email right now. Try again later or contact the administrator.'
+        generic['success'] = False
+        return jsonify(generic), 503
+    return jsonify(generic)
+
+
+@app.route('/api/auth/reset-password', methods=['POST'])
+def api_reset_password():
+    data = request.get_json(silent=True) or {}
+    token = (data.get('token') or '').strip()
+    password = data.get('password') or ''
+    if not token or len(password) < 6:
+        return jsonify({'success': False, 'message': 'Enter a valid reset link and a password with at least 6 characters.'}), 400
+    try:
+        payload = token_serializer.loads(token, max_age=PASSWORD_RESET_MAX_AGE)
+    except SignatureExpired:
+        return jsonify({'success': False, 'message': 'This reset link has expired. Request a new one.'}), 400
+    except BadSignature:
+        return jsonify({'success': False, 'message': 'Invalid reset link.'}), 400
+    if payload.get('purpose') != 'password-reset' or not payload.get('email'):
+        return jsonify({'success': False, 'message': 'Invalid reset link.'}), 400
+    email = payload['email'].strip().lower()
+    conn = sqlite3.connect(DB_NAME)
+    cur = conn.execute(
+        "UPDATE users SET password=? WHERE lower(email)=lower(?) AND COALESCE(active,1)=1 AND archived_at IS NULL",
+        (generate_password_hash(password), email)
+    )
+    conn.commit()
+    changed = cur.rowcount
+    conn.close()
+    if not changed:
+        return jsonify({'success': False, 'message': 'Account not found or inactive.'}), 404
+    return jsonify({'success': True, 'message': 'Password updated. You can sign in now.'})
+
+
+@app.route('/api/owners/profile', methods=['GET'])
+def public_owner_profile():
+    """Public owner details shown to students from a property listing."""
+    email = (request.args.get('email') or '').strip().lower()
+    if not email or '@' not in email:
+        return jsonify({'success': False, 'message': 'Owner email is required.'}), 400
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    try:
+        u = conn.execute('''SELECT fullname, email, phone, address, bio, business_name, owner_type, created_at
+                            FROM users
+                            WHERE lower(email)=lower(?) AND role='owner'
+                              AND COALESCE(active,1)=1 AND archived_at IS NULL''', (email,)).fetchone()
+        if not u:
+            return jsonify({'success': False, 'message': 'Owner profile not found.'}), 404
+        listing_count = conn.execute('''SELECT COUNT(*) FROM properties
+            WHERE lower(owner_email)=lower(?) AND deleted_at IS NULL AND archived_at IS NULL
+              AND status='approved' ''', (email,)).fetchone()[0]
+        return jsonify({
+            'success': True,
+            'owner': {
+                'name': u['fullname'] or 'Property Owner',
+                'email': u['email'],
+                'phone': u['phone'] or '',
+                'address': u['address'] or '',
+                'bio': u['bio'] or '',
+                'businessName': u['business_name'] or '',
+                'ownerType': u['owner_type'] or '',
+                'memberSince': u['created_at'] or '',
+                'listingCount': int(listing_count or 0)
+            }
+        })
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/backup', methods=['POST'])
+@admin_required
+def admin_backup_database():
+    try:
+        path = backup_database('admin')
+        return jsonify({
+            'success': True,
+            'message': 'Database backup created.',
+            'file': os.path.basename(path),
+            'path': path
+        })
+    except Exception as exc:
+        return jsonify({'success': False, 'message': f'Backup failed: {exc}'}), 500
+
+
+@app.route('/api/system/status', methods=['GET'])
+@admin_required
+def admin_system_status():
+    backups = []
+    if os.path.isdir(BACKUP_DIR):
+        for name in sorted(os.listdir(BACKUP_DIR), reverse=True)[:10]:
+            if name.endswith('.db'):
+                full = os.path.join(BACKUP_DIR, name)
+                backups.append({
+                    'file': name,
+                    'sizeBytes': os.path.getsize(full),
+                    'modifiedAt': datetime.fromtimestamp(os.path.getmtime(full)).isoformat(timespec='seconds')
+                })
+    return jsonify({
+        'success': True,
+        'env': APP_ENV,
+        'emailConfigured': email_configured(),
+        'publicUrl': PUBLIC_APP_URL,
+        'secretConfigured': TOKEN_SECRET != DEFAULT_TOKEN_SECRET,
+        'backups': backups
+    })
+
 
 def _profile_user_payload(row):
     """Build the safe, role-specific profile data returned to the signed-in user."""
@@ -1443,8 +2013,81 @@ _BRGAY_ALIASES = {
     'ward 2': 'Poblacion Ward II', 'ward ii': 'Poblacion Ward II',
     'ward 3': 'Poblacion Ward III','ward iii': 'Poblacion Ward III',
     'ward 4': 'Poblacion Ward IV', 'ward iv': 'Poblacion Ward IV',
+    'poblacion ward 1': 'Poblacion Ward I', 'poblacion ward i': 'Poblacion Ward I',
+    'poblacion ward 2': 'Poblacion Ward II', 'poblacion ward ii': 'Poblacion Ward II',
+    'poblacion ward 3': 'Poblacion Ward III', 'poblacion ward iii': 'Poblacion Ward III',
+    'poblacion ward 4': 'Poblacion Ward IV', 'poblacion ward iv': 'Poblacion Ward IV',
     'tungkob': 'Tungkop',  # common mis-spelling in OSM data
 }
+
+
+def _normalize_place_label(text):
+    """Normalize OSM/Nominatim place labels for barangay matching.
+
+    Nominatim often returns Unicode Roman numerals (Ⅲ) instead of ASCII (III),
+    which previously made Poblacion Ward III miss the lookup and fall through
+    to a broader suburb like Calajo-an.
+    """
+    value = str(text or '').strip().lower()
+    if not value:
+        return ''
+    roman = {
+        '\u2160': 'i', '\u2161': 'ii', '\u2162': 'iii', '\u2163': 'iv', '\u2164': 'v',
+        '\u2170': 'i', '\u2171': 'ii', '\u2172': 'iii', '\u2173': 'iv', '\u2174': 'v',
+    }
+    for uni, ascii_roman in roman.items():
+        value = value.replace(uni, ascii_roman)
+    value = re.sub(r'\s+', ' ', value)
+    return value
+
+
+def _match_minglanilla_barangay(label):
+    """Return canonical barangay for one place label, or None."""
+    c_low = _normalize_place_label(label)
+    if not c_low:
+        return None
+    if c_low in _BRGAY_LOOKUP:
+        return _BRGAY_LOOKUP[c_low]
+    if c_low in _BRGAY_ALIASES:
+        return _BRGAY_ALIASES[c_low]
+    for alias, canonical in _BRGAY_ALIASES.items():
+        # Prefer whole-token / phrase matches, not accidental substrings.
+        if c_low == alias or c_low.endswith(' ' + alias) or (' ' + alias + ' ') in (' ' + c_low + ' '):
+            return canonical
+        if alias.startswith('poblacion ') and alias in c_low:
+            return canonical
+        if alias.startswith('ward ') and re.search(r'(^|\s)' + re.escape(alias) + r'(\s|$)', c_low):
+            return canonical
+    return None
+
+
+def _resolve_barangay_from_nominatim(data):
+    """Pick the best Minglanilla barangay from a Nominatim reverse payload."""
+    addr = data.get('address') or {}
+    # Specific local tags first. Suburb is often a neighboring barangay envelope in OSM.
+    candidates = [
+        addr.get('neighbourhood', ''),
+        addr.get('quarter', ''),
+        addr.get('city_district', ''),
+        addr.get('hamlet', ''),
+        data.get('name', ''),
+        addr.get('suburb', ''),
+        addr.get('village', ''),
+        addr.get('town', ''),
+        data.get('display_name', ''),
+    ]
+    matches = []
+    for raw in candidates:
+        matched = _match_minglanilla_barangay(raw)
+        if matched and matched not in matches:
+            matches.append(matched)
+    if not matches:
+        return None
+    # When OSM nests a Poblacion ward under another barangay (e.g. Calajo-an), keep the ward.
+    for matched in matches:
+        if matched.startswith('Poblacion Ward'):
+            return matched
+    return matches[0]
 
 
 def _reverse_geocode_barangay(lat, lon):
@@ -1467,33 +2110,11 @@ def _reverse_geocode_barangay(lat, lon):
             data = json.loads(resp.read().decode())
 
         addr = data.get('address', {})
-        # Nominatim may return the barangay under several keys depending on OSM tagging
-        candidates = [
-            addr.get('quarter', ''),
-            addr.get('suburb', ''),
-            addr.get('neighbourhood', ''),
-            addr.get('hamlet', ''),
-            addr.get('village', ''),
-            addr.get('town', ''),
-        ]
-
-        detected = None
-        for c in candidates:
-            c_low = c.strip().lower()
-            if c_low in _BRGAY_LOOKUP:
-                detected = _BRGAY_LOOKUP[c_low]
-                break
-            # Try alias map
-            for alias, canonical in _BRGAY_ALIASES.items():
-                if alias in c_low:
-                    detected = canonical
-                    break
-            if detected:
-                break
+        detected = _resolve_barangay_from_nominatim(data)
 
         # Build a clean address string
         city    = addr.get('city') or addr.get('municipality') or addr.get('town') or 'Minglanilla'
-        province = addr.get('county') or addr.get('state_district') or 'Cebu'
+        province = addr.get('county') or addr.get('state_district') or addr.get('state') or 'Cebu'
         if detected:
             address_str = f'{detected}, {city}, {province}'
         else:
@@ -1502,6 +2123,21 @@ def _reverse_geocode_barangay(lat, lon):
         return detected, address_str
     except Exception:
         return None, None
+
+
+@app.route('/api/geocode/barangay', methods=['GET'])
+def geocode_barangay_from_pin():
+    """Resolve a map pin to a canonical Minglanilla barangay (owner pin detector)."""
+    lat = request.args.get('lat')
+    lon = request.args.get('lon')
+    detected, address_str = _reverse_geocode_barangay(lat, lon)
+    return jsonify({
+        'success': True,
+        'barangay': detected,
+        'address': address_str,
+        'lat': lat,
+        'lon': lon,
+    })
 
 
 @app.route('/api/admin/properties/backfill-barangays', methods=['POST'])
@@ -1601,6 +2237,77 @@ def expire_stale_reservations():
     conn.commit()
     conn.close()
 
+@app.route('/api/scc', methods=['GET'])
+def get_scc_info():
+    """Fixed St. Cecilia's College destination used for all walking routes."""
+    return jsonify({
+        'success': True,
+        'school': get_scc_landmark(),
+        'orsConfigured': True,
+        'routingProvider': 'osrm',
+    })
+
+
+@app.route('/api/properties/<int:prop_id>/walking-route', methods=['GET'])
+def property_walking_route_to_scc(prop_id):
+    """Actual foot-walking route from a dormitory pin to St. Cecilia's College via OSRM."""
+    include_geometry = (request.args.get('geometry', '1') or '1').strip().lower() not in ('0', 'false', 'no')
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    try:
+        route = get_or_create_scc_walking_route(conn, prop_id, include_geometry=include_geometry)
+        return jsonify({'success': True, 'route': route})
+    except LookupError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 404
+    except ValueError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 400
+    except RuntimeError as exc:
+        status = 503 if 'rate limit' in str(exc).lower() else 502
+        return jsonify({'success': False, 'message': str(exc), 'orsConfigured': True, 'routingProvider': 'osrm'}), status
+    finally:
+        conn.close()
+
+
+@app.route('/api/walking-routes/ensure', methods=['POST'])
+def ensure_walking_routes_to_scc():
+    """Warm/cache walking summaries for browse cards without returning full geometries."""
+    data = request.get_json(silent=True) or {}
+    raw_ids = data.get('propertyIds') or data.get('property_ids') or []
+    try:
+        property_ids = [int(x) for x in raw_ids][:40]
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'message': 'propertyIds must be a list of integers.'}), 400
+    if not property_ids:
+        return jsonify({'success': True, 'routes': [], 'orsConfigured': True, 'routingProvider': 'osrm'})
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    routes = []
+    errors = []
+    try:
+        for prop_id in property_ids:
+            try:
+                route = get_or_create_scc_walking_route(conn, prop_id, include_geometry=False)
+                routes.append({
+                    'propertyId': route['propertyId'],
+                    'distanceM': route['distanceM'],
+                    'durationS': route['durationS'],
+                    'cached': route['cached'],
+                })
+            except (LookupError, ValueError, RuntimeError) as exc:
+                errors.append({'propertyId': prop_id, 'message': str(exc)})
+        return jsonify({
+            'success': True,
+            'routes': routes,
+            'errors': errors,
+            'school': get_scc_landmark(conn),
+            'orsConfigured': True,
+            'routingProvider': 'osrm',
+        })
+    finally:
+        conn.close()
+
+
 @app.route('/api/properties', methods=['GET'])
 def get_properties():
     expire_stale_reservations()
@@ -1610,6 +2317,7 @@ def get_properties():
     cursor = conn.cursor()
     ensure_monthly_cycles(conn)
     expire_archived_properties(conn)
+    ensure_scc_landmark(conn)
     
     query = '''
         SELECT p.id, p.owner_email, u.fullname, p.name, p.type, p.address, p.barangay, 
@@ -1687,8 +2395,16 @@ def get_properties():
                 WHERE room.property_id=? GROUP BY room.id
             ''', (r[0],)).fetchall()]
         })
+    attach_cached_walk_summaries(conn, props)
+    school = get_scc_landmark(conn)
     conn.close()
-    return jsonify({'success': True, 'properties': props})
+    return jsonify({
+        'success': True,
+        'properties': props,
+        'school': school,
+        'orsConfigured': True,
+        'routingProvider': 'osrm',
+    })
 
 def expire_archived_properties(conn):
     """Hide owner-archived listings after 30 days without deleting related records."""
@@ -1871,12 +2587,19 @@ def save_property():
         cursor = conn.cursor()
 
         if prop_id:
+            previous = cursor.execute(
+                'SELECT lat, lon FROM properties WHERE id=? AND owner_email=? AND deleted_at IS NULL',
+                (prop_id, owner_email)
+            ).fetchone()
             cursor.execute('''
                 UPDATE properties SET name=?, type=?, address=?, barangay=?, raw_rent=?, rent=?, total_rooms=?, avail_rooms=?, occupied=?, availability=?, description=?, rules=?, amenities=?, amenity_prices=?, image=?, lat=?, lon=?, images=?,
                     status = CASE WHEN status = 'rejected' THEN 'pending' ELSE status END,
                     review_note = CASE WHEN status = 'rejected' THEN NULL ELSE review_note END
                 WHERE id=? AND owner_email=? AND deleted_at IS NULL
             ''', (name, ptype, address, barangay, raw_rent, rent, total_rooms, avail_rooms, occupied, availability, desc, rules, amenities, amenity_prices_json, image, lat, lon, images_json, prop_id, owner_email))
+            if previous and not _coords_match(previous[0], previous[1], lat, lon):
+                ensure_scc_landmark(conn)
+                invalidate_scc_walking_route(conn, prop_id)
             message = 'Property updated successfully!'
         else:
             cursor.execute('''
@@ -2247,6 +2970,33 @@ def admin_review_property(prop_id):
 
     if not changed:
         return jsonify({'success': False, 'message': 'Listing not found.'}), 404
+
+    try:
+        conn = sqlite3.connect(DB_NAME)
+        prop = conn.execute(
+            'SELECT owner_email, name FROM properties WHERE id=? AND deleted_at IS NULL', (prop_id,)
+        ).fetchone()
+        conn.close()
+        if prop and prop[0]:
+            owner_email, prop_name = prop[0], prop[1] or 'your listing'
+            if status == 'approved':
+                notify_user(
+                    owner_email,
+                    'DormFinder — listing approved',
+                    f'Hi,\n\nYour listing "{prop_name}" was approved.\n'
+                    f'Open your owner dashboard: {PUBLIC_APP_URL}/owner-dashboard.html\n\n— DormFinder'
+                )
+            else:
+                notify_user(
+                    owner_email,
+                    'DormFinder — listing needs changes',
+                    f'Hi,\n\nYour listing "{prop_name}" was not approved.\n'
+                    f'{("Admin note: " + note) if note else "Please review your listing details and resubmit."}\n'
+                    f'Owner dashboard: {PUBLIC_APP_URL}/owner-dashboard.html\n\n— DormFinder'
+                )
+    except Exception as exc:
+        logging.warning('Listing review email skipped: %s', exc)
+
     return jsonify({'success': True, 'message': f'Listing {status}.'})
 
 @app.route('/api/admin/properties/<int:prop_id>/archive', methods=['POST'])
@@ -2378,6 +3128,62 @@ def admin_user_details(user_id):
             FROM bookings WHERE lower(owner_email)=lower(?) ORDER BY id DESC LIMIT 100''',(user['email'],)).fetchall()]
     user['message_count'] = conn.execute('SELECT COUNT(*) FROM messages WHERE lower(sender_email)=lower(?) OR lower(receiver_email)=lower(?)',(user['email'],user['email'])).fetchone()[0]
     conn.close(); return jsonify({'success':True,'user':user})
+
+@app.route('/api/admin/accounts/by-email', methods=['GET'])
+@admin_required
+def admin_account_by_email():
+    """Compact account card for Admin Reports — real SQLite user + report counts."""
+    email = (request.args.get('email') or '').strip().lower()
+    if not email or '@' not in email or len(email) > 254:
+        return jsonify({'success': False, 'message': 'A valid account email is required.'}), 400
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    try:
+        u = conn.execute('''SELECT id,fullname name,email,role,phone,address,school,course,year_level,
+            business_name,owner_type,created_at,archived_at,suspension_reason,COALESCE(active,1) active
+            FROM users WHERE lower(email)=lower(?)''', (email,)).fetchone()
+        if not u:
+            return jsonify({'success': False, 'message': 'No registered account found for that email.'}), 404
+        user = dict(u)
+        user['status'] = 'Archived' if user['archived_at'] else ('Active' if user['active'] else 'Suspended')
+        submitted = conn.execute('''SELECT
+            COUNT(*) AS total,
+            SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) AS open_count,
+            SUM(CASE WHEN status='resolved' THEN 1 ELSE 0 END) AS resolved_count
+            FROM reports WHERE lower(reporter_email)=lower(?)''', (email,)).fetchone()
+        against = conn.execute('''SELECT COUNT(*) AS total,
+            SUM(CASE WHEN r.status='open' THEN 1 ELSE 0 END) AS open_count,
+            SUM(CASE WHEN r.status='resolved' THEN 1 ELSE 0 END) AS resolved_count
+            FROM reports r
+            JOIN properties p ON p.id = r.property_id
+            WHERE lower(p.owner_email)=lower(?)''', (email,)).fetchone()
+        return jsonify({
+            'success': True,
+            'account': {
+                'id': user['id'],
+                'name': user['name'],
+                'email': user['email'],
+                'role': user['role'],
+                'status': user['status'],
+                'createdAt': user['created_at'],
+                'phone': user['phone'] or '',
+                'school': user['school'] or '',
+                'businessName': user['business_name'] or '',
+                'suspensionReason': user['suspension_reason'] or '',
+            },
+            'reportStats': {
+                'total': int(submitted['total'] or 0),
+                'open': int(submitted['open_count'] or 0),
+                'resolved': int(submitted['resolved_count'] or 0),
+            },
+            'reportsAgainst': {
+                'total': int(against['total'] or 0),
+                'open': int(against['open_count'] or 0),
+                'resolved': int(against['resolved_count'] or 0),
+            },
+        })
+    finally:
+        conn.close()
 
 @app.route('/api/admin/users/<int:user_id>', methods=['PATCH'])
 @admin_required
@@ -2519,6 +3325,13 @@ def create_booking():
     conn.commit()
     conn.close()
 
+    notify_user(
+        owner_email,
+        'DormFinder — new booking request',
+        f'Hi,\n\n{student_name} requested to book {property_name} ({room_name}) for {move_in_date}.\n'
+        f'Review it in your owner dashboard: {PUBLIC_APP_URL}/owner-dashboard.html\n\n— DormFinder'
+    )
+
     return jsonify({'success': True, 'message': 'Booking request submitted successfully!'})
 
 def _expires_at(approved_at, move_in_date=None):
@@ -2657,12 +3470,13 @@ def update_booking_status(booking_id):
     conn = sqlite3.connect(DB_NAME)
     conn.execute('BEGIN IMMEDIATE')
     cursor = conn.cursor()
-    cursor.execute('SELECT property_id, room_id, status, owner_email FROM bookings WHERE id = ?', (booking_id,))
+    cursor.execute('''SELECT property_id, room_id, status, owner_email, student_email, student_name,
+                             property_name, room_name FROM bookings WHERE id = ?''', (booking_id,))
     row = cursor.fetchone()
     if not row:
         conn.close()
         return jsonify({'success': False, 'message': 'Booking not found.'}), 404
-    property_id, room_id, old_status, booking_owner = row
+    property_id, room_id, old_status, booking_owner, student_email, student_name, property_name, room_name = row
     if (booking_owner or '').lower() != (identity.get('email') or '').lower():
         conn.close(); return jsonify({'success': False, 'message': 'You can only manage bookings for your own properties.'}), 403
 
@@ -2689,7 +3503,7 @@ def update_booking_status(booking_id):
             conn.close()
             return jsonify({'success': False, 'message': 'Only an approved booking can be marked as moved in.'}), 400
         cursor.execute("UPDATE bookings SET status = 'confirmed', updated_at = datetime('now') WHERE id = ?", (booking_id,))
-        message = 'Marked as moved in. The property is now taken.'
+        message = 'Move-in recorded. This booking is now in Booking History under Completed.'
     else:
         if old_status not in ('pending', 'approved'):
             conn.close()
@@ -2707,6 +3521,32 @@ def update_booking_status(booking_id):
 
     conn.commit()
     conn.close()
+
+    prop_label = property_name or 'your property'
+    room_label = room_name or 'room'
+    student_label = student_name or 'Student'
+    if new_status == 'approved':
+        notify_user(
+            student_email,
+            'DormFinder — booking approved',
+            f'Hi {student_label},\n\nYour booking request for {prop_label} ({room_label}) was approved.\n'
+            f'Sign in to DormFinder to review next steps: {PUBLIC_APP_URL}/signin.html\n\n— DormFinder'
+        )
+    elif new_status == 'confirmed':
+        notify_user(
+            student_email,
+            'DormFinder — move-in recorded',
+            f'Hi {student_label},\n\nThe owner marked your move-in for {prop_label} ({room_label}).\n'
+            f'View your booking in DormFinder: {PUBLIC_APP_URL}/student-dashboard.html\n\n— DormFinder'
+        )
+    elif new_status == 'rejected':
+        notify_user(
+            student_email,
+            'DormFinder — booking update',
+            f'Hi {student_label},\n\nYour booking request for {prop_label} ({room_label}) was declined.\n'
+            f'Browse other listings: {PUBLIC_APP_URL}/browser.html\n\n— DormFinder'
+        )
+
     return jsonify({'success': True, 'message': message})
 
 @app.route('/api/bookings/<int:booking_id>/remove', methods=['POST'])
